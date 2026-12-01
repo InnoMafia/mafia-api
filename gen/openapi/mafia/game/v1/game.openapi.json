@@ -1,0 +1,388 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "game",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/games": {
+      "get": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_ListGames",
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.ListGamesResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_CreateGame",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "hideRoles": {
+                    "type": "boolean"
+                  },
+                  "namedVoting": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.CreateGameResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/games/{id}": {
+      "get": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_GetGame",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.GetGameResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/games/{id}/commands": {
+      "post": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_ApplyGameCommand",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "command": {
+                    "$ref": "#/components/schemas/mafia.game.v1.GameCommand",
+                    "description": "A command describes one judge action. The service validates and applies it to its state."
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "format": "int32",
+                    "description": "The revision must match the one returned by the latest game response."
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.ApplyGameCommandResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "google.rpc.Status": {
+        "type": "object",
+        "description": "The Status type defines a logical error model suitable for different programming environments.",
+        "properties": {
+          "code": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The status code, which should be an enum value of google.rpc.Code."
+          },
+          "details": {
+            "type": "array",
+            "description": "A list of messages that carry the error details.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "@type": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": true
+            }
+          },
+          "message": {
+            "type": "string",
+            "description": "A developer-facing error message."
+          }
+        }
+      },
+      "mafia.game.v1.ApplyGameCommandResponse": {
+        "type": "object",
+        "properties": {
+          "game": {
+            "$ref": "#/components/schemas/mafia.game.v1.Game"
+          }
+        }
+      },
+      "mafia.game.v1.CreateGameResponse": {
+        "type": "object",
+        "properties": {
+          "game": {
+            "$ref": "#/components/schemas/mafia.game.v1.Game"
+          }
+        }
+      },
+      "mafia.game.v1.Game": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "state": {
+            "type": "object",
+            "description": "Server-calculated state and display projections for the judge console."
+          }
+        }
+      },
+      "mafia.game.v1.GameCommand": {
+        "type": "object",
+        "properties": {
+          "boolValue": {
+            "type": "boolean"
+          },
+          "confirmed": {
+            "type": "boolean"
+          },
+          "delta": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eliminate": {
+            "type": "boolean"
+          },
+          "field": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "index": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "key": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "notes": {
+            "type": "string"
+          },
+          "numberValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "picks": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "role": {
+            "type": "string"
+          },
+          "round": {
+            "type": "string"
+          },
+          "speechId": {
+            "type": "string"
+          },
+          "textValue": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "voter": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "mafia.game.v1.GameSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outcome": {
+            "type": "string",
+            "description": "An empty outcome indicates a game in progress."
+          },
+          "players": {
+            "type": "array",
+            "description": "Results are included only after an outcome is set.",
+            "items": {
+              "$ref": "#/components/schemas/mafia.game.v1.PlayerResult"
+            }
+          }
+        }
+      },
+      "mafia.game.v1.GetGameResponse": {
+        "type": "object",
+        "properties": {
+          "game": {
+            "$ref": "#/components/schemas/mafia.game.v1.Game"
+          }
+        }
+      },
+      "mafia.game.v1.ListGamesResponse": {
+        "type": "object",
+        "properties": {
+          "games": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/mafia.game.v1.GameSummary"
+            }
+          }
+        }
+      },
+      "mafia.game.v1.PlayerResult": {
+        "type": "object",
+        "properties": {
+          "bonus": {
+            "type": "number",
+            "format": "double"
+          },
+          "name": {
+            "type": "string"
+          },
+          "place": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "GameService"
+    }
+  ]
+}

@@ -1,0 +1,119 @@
+package repository
+
+import (
+	"context"
+	"crypto/rand"
+	_ "embed"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/InnoMafia/mafia-api/internal/usecase"
+	"github.com/InnoMafia/mafia-api/internal/usecase/judge"
+	"github.com/jackc/pgx/v5"
+)
+
+//go:embed games_schema.sql
+var gamesSchema string
+
+func (d *Database) EnsureGamesSchema(ctx context.Context) error {
+	_, err := d.pool.Exec(ctx, gamesSchema)
+	return err
+}
+
+type gameScanner interface{ Scan(...any) error }
+
+func scanGame(row gameScanner) (usecase.GameRecord, error) {
+	var game usecase.GameRecord
+	var state []byte
+	err := row.Scan(&game.ID, &game.Number, &game.Revision, &state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return game, usecase.ErrGameNotFound
+	}
+	if err != nil {
+		return game, err
+	}
+	if err := json.Unmarshal(state, &game.State); err != nil {
+		return game, fmt.Errorf("decode game state: %w", err)
+	}
+	return game, nil
+}
+
+func (d *Database) CreateGame(ctx context.Context, club string, state judge.State) (usecase.GameRecord, error) {
+	encoded, err := json.Marshal(state)
+	if err != nil {
+		return usecase.GameRecord{}, err
+	}
+	tx, err := d.pool.Begin(ctx)
+	if err != nil {
+		return usecase.GameRecord{}, err
+	}
+	defer tx.Rollback(ctx)
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, club); err != nil {
+		return usecase.GameRecord{}, err
+	}
+	game, err := scanGame(tx.QueryRow(ctx, `
+		INSERT INTO games (id, club_id, number, state)
+		SELECT $1, $2, COALESCE(MAX(number), 0) + 1, $3::jsonb FROM games WHERE club_id = $2
+		RETURNING id, number, revision, state`, strings.ToLower(rand.Text()), club, string(encoded)))
+	if err != nil {
+		return usecase.GameRecord{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return usecase.GameRecord{}, err
+	}
+	return game, nil
+}
+
+func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRecord, error) {
+	rows, err := d.pool.Query(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 ORDER BY number DESC`, club)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	games := []usecase.GameRecord{}
+	for rows.Next() {
+		game, err := scanGame(rows)
+		if err != nil {
+			return nil, err
+		}
+		games = append(games, game)
+	}
+	return games, rows.Err()
+}
+
+func (d *Database) GetGame(ctx context.Context, club, id string) (usecase.GameRecord, error) {
+	return scanGame(d.pool.QueryRow(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND id = $2`, club, id))
+}
+
+func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int, mutate func(*judge.State) error) (usecase.GameRecord, error) {
+	tx, err := d.pool.Begin(ctx)
+	if err != nil {
+		return usecase.GameRecord{}, err
+	}
+	defer tx.Rollback(ctx)
+	game, err := scanGame(tx.QueryRow(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND id = $2 FOR UPDATE`, club, id))
+	if err != nil {
+		return game, err
+	}
+	if game.Revision != revision {
+		return usecase.GameRecord{}, usecase.ErrGameConflict
+	}
+	if err := mutate(&game.State); err != nil {
+		return usecase.GameRecord{}, err
+	}
+	encoded, err := json.Marshal(game.State)
+	if err != nil {
+		return usecase.GameRecord{}, err
+	}
+	_, err = tx.Exec(ctx, `UPDATE games SET state = $1::jsonb, revision = revision + 1 WHERE club_id = $2 AND id = $3`, string(encoded), club, id)
+	if err != nil {
+		return usecase.GameRecord{}, err
+	}
+	if err := tx.Commit(ctx); err != nil {
+		return usecase.GameRecord{}, err
+	}
+	game.Revision++
+	return game, nil
+}
