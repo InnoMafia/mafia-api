@@ -67,7 +67,7 @@ func (d *Database) CreateGame(ctx context.Context, club string, state judge.Stat
 }
 
 func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRecord, error) {
-	rows, err := d.pool.Query(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 ORDER BY number DESC`, club)
+	rows, err := d.pool.Query(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND deleted_at IS NULL ORDER BY number DESC`, club)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,20 @@ func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRe
 }
 
 func (d *Database) GetGame(ctx context.Context, club, id string) (usecase.GameRecord, error) {
-	return scanGame(d.pool.QueryRow(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND id = $2`, club, id))
+	return scanGame(d.pool.QueryRow(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL`, club, id))
+}
+
+func (d *Database) DeleteGame(ctx context.Context, club, id string) error {
+	result, err := d.pool.Exec(ctx, `
+		UPDATE games SET deleted_at = CURRENT_TIMESTAMP
+		WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL`, club, id)
+	if err != nil {
+		return err
+	}
+	if result.RowsAffected() == 0 {
+		return usecase.ErrGameNotFound
+	}
+	return nil
 }
 
 func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int, mutate func(*judge.State) error) (usecase.GameRecord, error) {
@@ -93,7 +106,7 @@ func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int
 		return usecase.GameRecord{}, err
 	}
 	defer tx.Rollback(ctx)
-	game, err := scanGame(tx.QueryRow(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND id = $2 FOR UPDATE`, club, id))
+	game, err := scanGame(tx.QueryRow(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE`, club, id))
 	if err != nil {
 		return game, err
 	}

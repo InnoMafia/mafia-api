@@ -6,3 +6,5 @@ CREATE TABLE IF NOT EXISTS games (
     state jsonb NOT NULL,
     UNIQUE (club_id, number)
 );
+
+ALTER TABLE games ADD COLUMN IF NOT EXISTS deleted_at timestamptz;

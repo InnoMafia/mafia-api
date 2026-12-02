@@ -33,6 +33,7 @@ type GameRepository interface {
 	CreateGame(context.Context, string, judge.State) (GameRecord, error)
 	ListGames(context.Context, string) ([]GameRecord, error)
 	GetGame(context.Context, string, string) (GameRecord, error)
+	DeleteGame(context.Context, string, string) error
 	UpdateGame(context.Context, string, string, int, func(*judge.State) error) (GameRecord, error)
 }
 
@@ -61,6 +62,13 @@ func (g *Games) Get(ctx context.Context, actor GameActor, club, id string) (Game
 		return GameRecord{}, ErrGameForbidden
 	}
 	return g.repo.GetGame(ctx, club, id)
+}
+
+func (g *Games) Delete(ctx context.Context, actor GameActor, club, id string) error {
+	if !actor.canJudge(club) {
+		return ErrGameForbidden
+	}
+	return g.repo.DeleteGame(ctx, club, id)
 }
 
 func (g *Games) Apply(ctx context.Context, actor GameActor, club, id string, revision int, command judge.Command) (GameRecord, error) {

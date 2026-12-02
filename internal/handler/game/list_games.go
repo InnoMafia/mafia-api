@@ -21,7 +21,10 @@ func (s *Service) ListGames(ctx context.Context, _ *gamev1.ListGamesRequest) (*g
 				if strings.TrimSpace(player.Name) == "" {
 					continue
 				}
-				game.Players = append(game.Players, &gamev1.PlayerResult{Place: int32(i + 1), Name: player.Name, Role: player.Role, Bonus: player.Bonus})
+				game.Players = append(game.Players, &gamev1.PlayerResult{
+					Place: int32(i + 1), Name: player.Name, Role: player.Role,
+					Bonus: player.Bonus, TotalPoints: record.State.TotalPoints(player),
+				})
 			}
 		}
 		result.Games = append(result.Games, game)

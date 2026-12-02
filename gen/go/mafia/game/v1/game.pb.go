@@ -287,6 +287,86 @@ func (x *GetGameResponse) GetGame() *Game {
 	return nil
 }
 
+type DeleteGameRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteGameRequest) Reset() {
+	*x = DeleteGameRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteGameRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteGameRequest) ProtoMessage() {}
+
+func (x *DeleteGameRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteGameRequest.ProtoReflect.Descriptor instead.
+func (*DeleteGameRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DeleteGameRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteGameResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteGameResponse) Reset() {
+	*x = DeleteGameResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteGameResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteGameResponse) ProtoMessage() {}
+
+func (x *DeleteGameResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteGameResponse.ProtoReflect.Descriptor instead.
+func (*DeleteGameResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{7}
+}
+
 type ApplyGameCommandRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -300,7 +380,7 @@ type ApplyGameCommandRequest struct {
 
 func (x *ApplyGameCommandRequest) Reset() {
 	*x = ApplyGameCommandRequest{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[6]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -312,7 +392,7 @@ func (x *ApplyGameCommandRequest) String() string {
 func (*ApplyGameCommandRequest) ProtoMessage() {}
 
 func (x *ApplyGameCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[6]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -325,7 +405,7 @@ func (x *ApplyGameCommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyGameCommandRequest.ProtoReflect.Descriptor instead.
 func (*ApplyGameCommandRequest) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{6}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ApplyGameCommandRequest) GetId() string {
@@ -375,7 +455,7 @@ type GameCommand struct {
 
 func (x *GameCommand) Reset() {
 	*x = GameCommand{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[7]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -387,7 +467,7 @@ func (x *GameCommand) String() string {
 func (*GameCommand) ProtoMessage() {}
 
 func (x *GameCommand) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[7]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -400,7 +480,7 @@ func (x *GameCommand) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GameCommand.ProtoReflect.Descriptor instead.
 func (*GameCommand) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{7}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *GameCommand) GetType() string {
@@ -538,7 +618,7 @@ type ApplyGameCommandResponse struct {
 
 func (x *ApplyGameCommandResponse) Reset() {
 	*x = ApplyGameCommandResponse{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[8]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -550,7 +630,7 @@ func (x *ApplyGameCommandResponse) String() string {
 func (*ApplyGameCommandResponse) ProtoMessage() {}
 
 func (x *ApplyGameCommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[8]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -563,7 +643,7 @@ func (x *ApplyGameCommandResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApplyGameCommandResponse.ProtoReflect.Descriptor instead.
 func (*ApplyGameCommandResponse) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{8}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ApplyGameCommandResponse) GetGame() *Game {
@@ -586,7 +666,7 @@ type Game struct {
 
 func (x *Game) Reset() {
 	*x = Game{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[9]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -598,7 +678,7 @@ func (x *Game) String() string {
 func (*Game) ProtoMessage() {}
 
 func (x *Game) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[9]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -611,7 +691,7 @@ func (x *Game) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Game.ProtoReflect.Descriptor instead.
 func (*Game) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{9}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *Game) GetId() string {
@@ -656,7 +736,7 @@ type GameSummary struct {
 
 func (x *GameSummary) Reset() {
 	*x = GameSummary{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[10]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -668,7 +748,7 @@ func (x *GameSummary) String() string {
 func (*GameSummary) ProtoMessage() {}
 
 func (x *GameSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[10]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -681,7 +761,7 @@ func (x *GameSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GameSummary.ProtoReflect.Descriptor instead.
 func (*GameSummary) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{10}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GameSummary) GetId() string {
@@ -713,18 +793,20 @@ func (x *GameSummary) GetPlayers() []*PlayerResult {
 }
 
 type PlayerResult struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Place         int32                  `protobuf:"varint,1,opt,name=place,proto3" json:"place,omitempty"`
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Role          string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
-	Bonus         float64                `protobuf:"fixed64,4,opt,name=bonus,proto3" json:"bonus,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Place int32                  `protobuf:"varint,1,opt,name=place,proto3" json:"place,omitempty"`
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Role  string                 `protobuf:"bytes,3,opt,name=role,proto3" json:"role,omitempty"`
+	Bonus float64                `protobuf:"fixed64,4,opt,name=bonus,proto3" json:"bonus,omitempty"`
+	// Victory and best move points plus the judge's bonus, less penalties.
+	TotalPoints   float64 `protobuf:"fixed64,5,opt,name=total_points,json=totalPoints,proto3" json:"total_points,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *PlayerResult) Reset() {
 	*x = PlayerResult{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[11]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -736,7 +818,7 @@ func (x *PlayerResult) String() string {
 func (*PlayerResult) ProtoMessage() {}
 
 func (x *PlayerResult) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[11]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -749,7 +831,7 @@ func (x *PlayerResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PlayerResult.ProtoReflect.Descriptor instead.
 func (*PlayerResult) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{11}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PlayerResult) GetPlace() int32 {
@@ -780,6 +862,13 @@ func (x *PlayerResult) GetBonus() float64 {
 	return 0
 }
 
+func (x *PlayerResult) GetTotalPoints() float64 {
+	if x != nil {
+		return x.TotalPoints
+	}
+	return 0
+}
+
 var File_mafia_game_v1_game_proto protoreflect.FileDescriptor
 
 const file_mafia_game_v1_game_proto_rawDesc = "" +
@@ -797,7 +886,10 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\x0eGetGameRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\":\n" +
 	"\x0fGetGameResponse\x12'\n" +
-	"\x04game\x18\x01 \x01(\v2\x13.mafia.game.v1.GameR\x04game\"{\n" +
+	"\x04game\x18\x01 \x01(\v2\x13.mafia.game.v1.GameR\x04game\"#\n" +
+	"\x11DeleteGameRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x14\n" +
+	"\x12DeleteGameResponse\"{\n" +
 	"\x17ApplyGameCommandRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1a\n" +
 	"\brevision\x18\x02 \x01(\x05R\brevision\x124\n" +
@@ -840,17 +932,20 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06number\x18\x02 \x01(\x05R\x06number\x12\x18\n" +
 	"\aoutcome\x18\x03 \x01(\tR\aoutcome\x125\n" +
-	"\aplayers\x18\x04 \x03(\v2\x1b.mafia.game.v1.PlayerResultR\aplayers\"b\n" +
+	"\aplayers\x18\x04 \x03(\v2\x1b.mafia.game.v1.PlayerResultR\aplayers\"\x85\x01\n" +
 	"\fPlayerResult\x12\x14\n" +
 	"\x05place\x18\x01 \x01(\x05R\x05place\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04role\x18\x03 \x01(\tR\x04role\x12\x14\n" +
-	"\x05bonus\x18\x04 \x01(\x01R\x05bonus2\xd5\x03\n" +
+	"\x05bonus\x18\x04 \x01(\x01R\x05bonus\x12!\n" +
+	"\ftotal_points\x18\x05 \x01(\x01R\vtotalPoints2\xc4\x04\n" +
 	"\vGameService\x12e\n" +
 	"\tListGames\x12\x1f.mafia.game.v1.ListGamesRequest\x1a .mafia.game.v1.ListGamesResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/api/v1/games\x12k\n" +
 	"\n" +
 	"CreateGame\x12 .mafia.game.v1.CreateGameRequest\x1a!.mafia.game.v1.CreateGameResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/api/v1/games\x12d\n" +
-	"\aGetGame\x12\x1d.mafia.game.v1.GetGameRequest\x1a\x1e.mafia.game.v1.GetGameResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/api/v1/games/{id}\x12\x8b\x01\n" +
+	"\aGetGame\x12\x1d.mafia.game.v1.GetGameRequest\x1a\x1e.mafia.game.v1.GetGameResponse\"\x1a\x82\xd3\xe4\x93\x02\x14\x12\x12/api/v1/games/{id}\x12m\n" +
+	"\n" +
+	"DeleteGame\x12 .mafia.game.v1.DeleteGameRequest\x1a!.mafia.game.v1.DeleteGameResponse\"\x1a\x82\xd3\xe4\x93\x02\x14*\x12/api/v1/games/{id}\x12\x8b\x01\n" +
 	"\x10ApplyGameCommand\x12&.mafia.game.v1.ApplyGameCommandRequest\x1a'.mafia.game.v1.ApplyGameCommandResponse\"&\x82\xd3\xe4\x93\x02 :\x01*\"\x1b/api/v1/games/{id}/commandsB<Z:github.com/InnoMafia/mafia-api/gen/go/mafia/game/v1;gamev1b\x06proto3"
 
 var (
@@ -865,7 +960,7 @@ func file_mafia_game_v1_game_proto_rawDescGZIP() []byte {
 	return file_mafia_game_v1_game_proto_rawDescData
 }
 
-var file_mafia_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_mafia_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_mafia_game_v1_game_proto_goTypes = []any{
 	(*ListGamesRequest)(nil),         // 0: mafia.game.v1.ListGamesRequest
 	(*ListGamesResponse)(nil),        // 1: mafia.game.v1.ListGamesResponse
@@ -873,32 +968,36 @@ var file_mafia_game_v1_game_proto_goTypes = []any{
 	(*CreateGameResponse)(nil),       // 3: mafia.game.v1.CreateGameResponse
 	(*GetGameRequest)(nil),           // 4: mafia.game.v1.GetGameRequest
 	(*GetGameResponse)(nil),          // 5: mafia.game.v1.GetGameResponse
-	(*ApplyGameCommandRequest)(nil),  // 6: mafia.game.v1.ApplyGameCommandRequest
-	(*GameCommand)(nil),              // 7: mafia.game.v1.GameCommand
-	(*ApplyGameCommandResponse)(nil), // 8: mafia.game.v1.ApplyGameCommandResponse
-	(*Game)(nil),                     // 9: mafia.game.v1.Game
-	(*GameSummary)(nil),              // 10: mafia.game.v1.GameSummary
-	(*PlayerResult)(nil),             // 11: mafia.game.v1.PlayerResult
-	(*structpb.Struct)(nil),          // 12: google.protobuf.Struct
+	(*DeleteGameRequest)(nil),        // 6: mafia.game.v1.DeleteGameRequest
+	(*DeleteGameResponse)(nil),       // 7: mafia.game.v1.DeleteGameResponse
+	(*ApplyGameCommandRequest)(nil),  // 8: mafia.game.v1.ApplyGameCommandRequest
+	(*GameCommand)(nil),              // 9: mafia.game.v1.GameCommand
+	(*ApplyGameCommandResponse)(nil), // 10: mafia.game.v1.ApplyGameCommandResponse
+	(*Game)(nil),                     // 11: mafia.game.v1.Game
+	(*GameSummary)(nil),              // 12: mafia.game.v1.GameSummary
+	(*PlayerResult)(nil),             // 13: mafia.game.v1.PlayerResult
+	(*structpb.Struct)(nil),          // 14: google.protobuf.Struct
 }
 var file_mafia_game_v1_game_proto_depIdxs = []int32{
-	10, // 0: mafia.game.v1.ListGamesResponse.games:type_name -> mafia.game.v1.GameSummary
-	9,  // 1: mafia.game.v1.CreateGameResponse.game:type_name -> mafia.game.v1.Game
-	9,  // 2: mafia.game.v1.GetGameResponse.game:type_name -> mafia.game.v1.Game
-	7,  // 3: mafia.game.v1.ApplyGameCommandRequest.command:type_name -> mafia.game.v1.GameCommand
-	9,  // 4: mafia.game.v1.ApplyGameCommandResponse.game:type_name -> mafia.game.v1.Game
-	12, // 5: mafia.game.v1.Game.state:type_name -> google.protobuf.Struct
-	11, // 6: mafia.game.v1.GameSummary.players:type_name -> mafia.game.v1.PlayerResult
+	12, // 0: mafia.game.v1.ListGamesResponse.games:type_name -> mafia.game.v1.GameSummary
+	11, // 1: mafia.game.v1.CreateGameResponse.game:type_name -> mafia.game.v1.Game
+	11, // 2: mafia.game.v1.GetGameResponse.game:type_name -> mafia.game.v1.Game
+	9,  // 3: mafia.game.v1.ApplyGameCommandRequest.command:type_name -> mafia.game.v1.GameCommand
+	11, // 4: mafia.game.v1.ApplyGameCommandResponse.game:type_name -> mafia.game.v1.Game
+	14, // 5: mafia.game.v1.Game.state:type_name -> google.protobuf.Struct
+	13, // 6: mafia.game.v1.GameSummary.players:type_name -> mafia.game.v1.PlayerResult
 	0,  // 7: mafia.game.v1.GameService.ListGames:input_type -> mafia.game.v1.ListGamesRequest
 	2,  // 8: mafia.game.v1.GameService.CreateGame:input_type -> mafia.game.v1.CreateGameRequest
 	4,  // 9: mafia.game.v1.GameService.GetGame:input_type -> mafia.game.v1.GetGameRequest
-	6,  // 10: mafia.game.v1.GameService.ApplyGameCommand:input_type -> mafia.game.v1.ApplyGameCommandRequest
-	1,  // 11: mafia.game.v1.GameService.ListGames:output_type -> mafia.game.v1.ListGamesResponse
-	3,  // 12: mafia.game.v1.GameService.CreateGame:output_type -> mafia.game.v1.CreateGameResponse
-	5,  // 13: mafia.game.v1.GameService.GetGame:output_type -> mafia.game.v1.GetGameResponse
-	8,  // 14: mafia.game.v1.GameService.ApplyGameCommand:output_type -> mafia.game.v1.ApplyGameCommandResponse
-	11, // [11:15] is the sub-list for method output_type
-	7,  // [7:11] is the sub-list for method input_type
+	6,  // 10: mafia.game.v1.GameService.DeleteGame:input_type -> mafia.game.v1.DeleteGameRequest
+	8,  // 11: mafia.game.v1.GameService.ApplyGameCommand:input_type -> mafia.game.v1.ApplyGameCommandRequest
+	1,  // 12: mafia.game.v1.GameService.ListGames:output_type -> mafia.game.v1.ListGamesResponse
+	3,  // 13: mafia.game.v1.GameService.CreateGame:output_type -> mafia.game.v1.CreateGameResponse
+	5,  // 14: mafia.game.v1.GameService.GetGame:output_type -> mafia.game.v1.GetGameResponse
+	7,  // 15: mafia.game.v1.GameService.DeleteGame:output_type -> mafia.game.v1.DeleteGameResponse
+	10, // 16: mafia.game.v1.GameService.ApplyGameCommand:output_type -> mafia.game.v1.ApplyGameCommandResponse
+	12, // [12:17] is the sub-list for method output_type
+	7,  // [7:12] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -909,14 +1008,14 @@ func file_mafia_game_v1_game_proto_init() {
 	if File_mafia_game_v1_game_proto != nil {
 		return
 	}
-	file_mafia_game_v1_game_proto_msgTypes[7].OneofWrappers = []any{}
+	file_mafia_game_v1_game_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mafia_game_v1_game_proto_rawDesc), len(file_mafia_game_v1_game_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

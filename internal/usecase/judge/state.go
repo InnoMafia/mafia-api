@@ -188,6 +188,36 @@ func technicalPoints(player Player) float64 {
 	return math.Round(total*100) / 100
 }
 
+func isBlack(role string) bool {
+	return role == "mafia" || role == "don"
+}
+
+func (s *State) TotalPoints(player Player) float64 {
+	points := player.Bonus - player.Penalty - technicalPoints(player)
+	if s.Outcome != nil {
+		switch *s.Outcome {
+		case "mafia":
+			if isBlack(player.Role) {
+				points++
+			}
+		case "civilian":
+			if player.Role == "civilian" || player.Role == "sheriff" {
+				points++
+			}
+		}
+	}
+
+	hits := 0
+	for _, seat := range player.BestMove {
+		if picked := s.player(seat); picked != nil && isBlack(picked.Role) {
+			hits++
+		}
+	}
+	bestMovePoints := [...]float64{0, 0.1, 0.3, 0.6}
+	points += bestMovePoints[min(hits, len(bestMovePoints)-1)]
+	return math.Round(points*100) / 100
+}
+
 func (s *State) check(field string, id *int) string {
 	if id == nil || s.HideRoles {
 		return ""
@@ -202,7 +232,7 @@ func (s *State) check(field string, id *int) string {
 		}
 		return "Не шериф"
 	}
-	if p.Role == "mafia" || p.Role == "don" {
+	if isBlack(p.Role) {
 		return "Чёрный"
 	}
 	return "Красный"

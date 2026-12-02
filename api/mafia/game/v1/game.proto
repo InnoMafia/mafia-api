@@ -20,6 +20,9 @@ service GameService {
   rpc GetGame(GetGameRequest) returns (GetGameResponse) {
     option (google.api.http) = {get: "/api/v1/games/{id}"};
   }
+  rpc DeleteGame(DeleteGameRequest) returns (DeleteGameResponse) {
+    option (google.api.http) = {delete: "/api/v1/games/{id}"};
+  }
   rpc ApplyGameCommand(ApplyGameCommandRequest) returns (ApplyGameCommandResponse) {
     option (google.api.http) = {
       post: "/api/v1/games/{id}/commands"
@@ -50,6 +53,12 @@ message GetGameRequest {
 message GetGameResponse {
   Game game = 1;
 }
+
+message DeleteGameRequest {
+  string id = 1;
+}
+
+message DeleteGameResponse {}
 
 message ApplyGameCommandRequest {
   string id = 1;
@@ -106,4 +115,6 @@ message PlayerResult {
   string name = 2;
   string role = 3;
   double bonus = 4;
+  // Victory and best move points plus the judge's bonus, less penalties.
+  double total_points = 5;
 }

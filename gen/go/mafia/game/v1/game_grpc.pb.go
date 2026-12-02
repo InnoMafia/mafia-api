@@ -22,6 +22,7 @@ const (
 	GameService_ListGames_FullMethodName        = "/mafia.game.v1.GameService/ListGames"
 	GameService_CreateGame_FullMethodName       = "/mafia.game.v1.GameService/CreateGame"
 	GameService_GetGame_FullMethodName          = "/mafia.game.v1.GameService/GetGame"
+	GameService_DeleteGame_FullMethodName       = "/mafia.game.v1.GameService/DeleteGame"
 	GameService_ApplyGameCommand_FullMethodName = "/mafia.game.v1.GameService/ApplyGameCommand"
 )
 
@@ -32,6 +33,7 @@ type GameServiceClient interface {
 	ListGames(ctx context.Context, in *ListGamesRequest, opts ...grpc.CallOption) (*ListGamesResponse, error)
 	CreateGame(ctx context.Context, in *CreateGameRequest, opts ...grpc.CallOption) (*CreateGameResponse, error)
 	GetGame(ctx context.Context, in *GetGameRequest, opts ...grpc.CallOption) (*GetGameResponse, error)
+	DeleteGame(ctx context.Context, in *DeleteGameRequest, opts ...grpc.CallOption) (*DeleteGameResponse, error)
 	ApplyGameCommand(ctx context.Context, in *ApplyGameCommandRequest, opts ...grpc.CallOption) (*ApplyGameCommandResponse, error)
 }
 
@@ -73,6 +75,16 @@ func (c *gameServiceClient) GetGame(ctx context.Context, in *GetGameRequest, opt
 	return out, nil
 }
 
+func (c *gameServiceClient) DeleteGame(ctx context.Context, in *DeleteGameRequest, opts ...grpc.CallOption) (*DeleteGameResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteGameResponse)
+	err := c.cc.Invoke(ctx, GameService_DeleteGame_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *gameServiceClient) ApplyGameCommand(ctx context.Context, in *ApplyGameCommandRequest, opts ...grpc.CallOption) (*ApplyGameCommandResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ApplyGameCommandResponse)
@@ -90,6 +102,7 @@ type GameServiceServer interface {
 	ListGames(context.Context, *ListGamesRequest) (*ListGamesResponse, error)
 	CreateGame(context.Context, *CreateGameRequest) (*CreateGameResponse, error)
 	GetGame(context.Context, *GetGameRequest) (*GetGameResponse, error)
+	DeleteGame(context.Context, *DeleteGameRequest) (*DeleteGameResponse, error)
 	ApplyGameCommand(context.Context, *ApplyGameCommandRequest) (*ApplyGameCommandResponse, error)
 	mustEmbedUnimplementedGameServiceServer()
 }
@@ -109,6 +122,9 @@ func (UnimplementedGameServiceServer) CreateGame(context.Context, *CreateGameReq
 }
 func (UnimplementedGameServiceServer) GetGame(context.Context, *GetGameRequest) (*GetGameResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetGame not implemented")
+}
+func (UnimplementedGameServiceServer) DeleteGame(context.Context, *DeleteGameRequest) (*DeleteGameResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteGame not implemented")
 }
 func (UnimplementedGameServiceServer) ApplyGameCommand(context.Context, *ApplyGameCommandRequest) (*ApplyGameCommandResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApplyGameCommand not implemented")
@@ -188,6 +204,24 @@ func _GameService_GetGame_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GameService_DeleteGame_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteGameRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).DeleteGame(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_DeleteGame_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).DeleteGame(ctx, req.(*DeleteGameRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _GameService_ApplyGameCommand_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ApplyGameCommandRequest)
 	if err := dec(in); err != nil {
@@ -224,6 +258,10 @@ var GameService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetGame",
 			Handler:    _GameService_GetGame_Handler,
+		},
+		{
+			MethodName: "DeleteGame",
+			Handler:    _GameService_DeleteGame_Handler,
 		},
 		{
 			MethodName: "ApplyGameCommand",

@@ -44,3 +44,31 @@ func TestCreateGameRequiresJudgeInClub(t *testing.T) {
 		})
 	}
 }
+
+type deleteGameRepository struct {
+	GameRepository
+	club string
+	id   string
+}
+
+func (r *deleteGameRepository) DeleteGame(_ context.Context, club, id string) error {
+	r.club, r.id = club, id
+	return nil
+}
+
+func TestDeleteGameRequiresJudgeInClub(t *testing.T) {
+	repo := &deleteGameRepository{}
+	games := NewGames(repo)
+	for _, actor := range []GameActor{
+		{Memberships: map[string][]string{"club": {"member"}}},
+		{Memberships: map[string][]string{"club": {"owner"}, "other": {"judge"}}},
+	} {
+		if err := games.Delete(t.Context(), actor, "club", "game"); !errors.Is(err, ErrGameForbidden) || repo.id != "" {
+			t.Fatalf("unauthorized game deletion: %v, id=%q", err, repo.id)
+		}
+	}
+	judge := GameActor{Memberships: map[string][]string{"club": {"judge"}}}
+	if err := games.Delete(t.Context(), judge, "club", "game"); err != nil || repo.club != "club" || repo.id != "game" {
+		t.Fatalf("game deletion failed: %v, club=%q, id=%q", err, repo.club, repo.id)
+	}
+}
