@@ -52,3 +52,40 @@ func TestSpeechPenaltyAndShuffleUseServerRules(t *testing.T) {
 		t.Fatalf("shuffle did not preserve player data: %+v", s.Players[1])
 	}
 }
+
+func TestLiveVoteDistribution(t *testing.T) {
+	s := NewState()
+	for i := 1; i <= 5; i++ {
+		play(t, &s, Command{Type: "rename", ID: &i, Name: "Test"})
+	}
+	a, b, c := 1, 2, 3
+	for _, id := range []int{a, b, c} {
+		play(t, &s, Command{Type: "nominate", ID: &id})
+	}
+	check := func(want ...int) {
+		t.Helper()
+		for i, v := range s.View().Election.Votes {
+			if v.Count == nil || *v.Count != want[i] {
+				t.Fatalf("vote %d: got %v, want %d", i, v.Count, want[i])
+			}
+		}
+	}
+	check(0, 0, 5)
+	for range 3 {
+		play(t, &s, Command{Type: "voteCount", ID: &a, Delta: 1})
+	}
+	check(3, 0, 2)
+	for range 3 {
+		play(t, &s, Command{Type: "voteCount", ID: &b, Delta: 1})
+	}
+	check(3, 2, 0)
+	play(t, &s, Command{Type: "voteCount", ID: &a, Delta: -1})
+	check(2, 2, 1)
+	play(t, &s, Command{Type: "endVote"})
+	check(0, 5)
+	play(t, &s, Command{Type: "voteVoter", ID: &a, Voter: &c})
+	check(1, 4)
+	if !slices.Equal(s.View().Election.Votes[1].Voters, []int{1, 2, 4, 5}) {
+		t.Fatal("remaining voters must go to the last candidate")
+	}
+}

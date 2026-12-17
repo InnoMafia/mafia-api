@@ -45,7 +45,7 @@ func (s *State) Apply(command Command) error {
 		err = s.applySpeech(command)
 	case "night":
 		err = s.applyNight(command)
-	case "addReport", "deleteReport", "reportPicks":
+	case "addReport", "deleteReport", "reportPicks", "reportNotes":
 		err = s.applyReport(command)
 	case "nominate", "voteCount", "voteVoter", "endVote", "lift", "review", "cancelReview":
 		err = s.applyVote(command)
@@ -292,6 +292,12 @@ func (s *State) applyReport(command Command) error {
 			dismissed.DismissedNight = &night
 			next = &dismissed
 		}
+	case "reportNotes":
+		if report == nil || utf8.RuneCountInString(command.Notes) > 2000 {
+			return ErrInvalidCommand
+		}
+		report.Notes = command.Notes
+		next = report
 	case "reportPicks":
 		if report == nil {
 			return nil
@@ -319,9 +325,12 @@ func (s *State) applyReport(command Command) error {
 		default:
 			return ErrInvalidCommand
 		}
-		if report.Manual || len(report.Red) > 0 || len(report.Black) > 0 || report.Sheriff != nil {
-			next = report
-		}
+		next = report
+	}
+	// Empty automatic reports are derived from the night record.
+	if next != nil && next.DismissedNight == nil && !next.Manual && next.Notes == "" &&
+		len(next.Red) == 0 && len(next.Black) == 0 && next.Sheriff == nil {
+		next = nil
 	}
 	s.Reports = slices.DeleteFunc(s.Reports, func(r Report) bool { return r.Player == id })
 	if next != nil {

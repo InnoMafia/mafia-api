@@ -34,7 +34,7 @@ func roundVotes(entries []Vote, electorate []int) []Vote {
 	}
 	votes := slices.Clone(entries)
 	remaining := len(electorate)
-	allCounted, allNamed := true, true
+	allNamed := true
 	assigned := map[int]bool{}
 	for i := 0; i < len(votes)-1; i++ {
 		vote := &votes[i]
@@ -43,12 +43,12 @@ func roundVotes(entries []Vote, electorate []int) []Vote {
 			count := len(vote.Voters)
 			vote.Count = &count
 		}
+		// An untouched counter is zero. The last candidate receives the remainder.
 		if vote.Count == nil {
-			allCounted = false
-		} else {
-			remaining -= *vote.Count
+			vote.Count = new(int)
 		}
-		if vote.Count == nil || (*vote.Count != 0 && vote.Voters == nil) {
+		remaining -= *vote.Count
+		if *vote.Count != 0 && vote.Voters == nil {
 			allNamed = false
 		}
 		for _, id := range vote.Voters {
@@ -56,7 +56,7 @@ func roundVotes(entries []Vote, electorate []int) []Vote {
 		}
 	}
 	last := Vote{Candidate: votes[len(votes)-1].Candidate}
-	if allCounted && remaining >= 0 {
+	if remaining >= 0 {
 		last.Count = &remaining
 		if allNamed {
 			last.Voters = []int{}
@@ -211,16 +211,31 @@ func (s *State) setVotes(e Election, command Command) error {
 	if index < 0 {
 		return nil
 	}
+	available := len(e.Electorate)
+	for i, vote := range e.Votes[:len(candidates)] {
+		if i != index {
+			available -= *vote.Count
+		}
+	}
 	if command.Type == "voteCount" {
-		var count *int
-		if n := command.NumberValue; n != nil {
+		current := *e.Votes[index].Count
+		count := 0
+		if command.Delta != 0 {
+			if command.NumberValue != nil || (command.Delta != 1 && command.Delta != -1) {
+				return ErrInvalidCommand
+			}
+			count = current + command.Delta
+		} else if n := command.NumberValue; n != nil {
 			if math.Trunc(*n) != *n || *n < 0 || *n > seats {
 				return ErrInvalidCommand
 			}
-			value := int(*n)
-			count = &value
+			count = int(*n)
 		}
-		candidates[index].Count, candidates[index].Voters = count, nil
+		// Late clicks at the limit are harmless. Allow reducing an old overcount.
+		if count < 0 || (count > available && count >= current) {
+			return nil
+		}
+		candidates[index].Count, candidates[index].Voters = &count, nil
 	} else {
 		if command.Voter != nil && !slices.Contains(e.Electorate, *command.Voter) {
 			return nil
@@ -228,6 +243,9 @@ func (s *State) setVotes(e Election, command Command) error {
 		previous := -1
 		if command.Voter != nil {
 			previous = slices.IndexFunc(candidates, func(v Vote) bool { return slices.Contains(v.Voters, *command.Voter) })
+		}
+		if command.Voter != nil && previous == -1 && len(e.Votes[index].Voters) >= available {
+			return nil
 		}
 		for i := range candidates {
 			if i != index && i != previous {

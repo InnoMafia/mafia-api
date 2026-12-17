@@ -47,12 +47,13 @@ type Night struct {
 }
 
 type Report struct {
-	Player         int   `json:"player"`
-	Black          []int `json:"black"`
-	Red            []int `json:"red"`
-	Sheriff        *int  `json:"sheriff"`
-	Manual         bool  `json:"manual"`
-	DismissedNight *int  `json:"dismissedNight"`
+	Notes          string `json:"notes"`
+	Player         int    `json:"player"`
+	Black          []int  `json:"black"`
+	Red            []int  `json:"red"`
+	Sheriff        *int   `json:"sheriff"`
+	Manual         bool   `json:"manual"`
+	DismissedNight *int   `json:"dismissedNight"`
 }
 
 type Speech struct {
@@ -100,7 +101,7 @@ type View struct {
 func NewState() State {
 	players := make([]Player, seats)
 	for i := range players {
-		players[i] = Player{Seat: i + 1, Role: "unassigned", Status: "alive", RestoredThrough: -1, TechFouls: []float64{}, BestMove: []int{}}
+		players[i] = Player{Seat: i + 1, Role: "civilian", Status: "alive", RestoredThrough: -1, TechFouls: []float64{}, BestMove: []int{}}
 	}
 	return State{Players: players, Days: []Day{newDay(1, false)}, Nights: []Night{{}}, Reports: []Report{}, BestMoveOrder: []int{}}
 }
@@ -201,7 +202,8 @@ func (s *State) TotalPoints(player Player) float64 {
 				points++
 			}
 		case "civilian":
-			if player.Role == "civilian" || player.Role == "sheriff" {
+			// Older games stored the default civilian role as "unassigned".
+			if player.Role == "civilian" || player.Role == "unassigned" || player.Role == "sheriff" {
 				points++
 			}
 		}
