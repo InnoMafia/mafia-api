@@ -106,7 +106,7 @@ func startTestServer(t *testing.T, ping func(context.Context) error) (http.Handl
 	t.Cleanup(func() { _ = conn.Close() })
 
 	getServiceStatus := usecase.NewGetServiceStatus(statusRepositoryFunc(ping))
-	handler, err := New(t.Context(), rpc, conn, getServiceStatus)
+	handler, err := New(t.Context(), rpc, conn, getServiceStatus, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

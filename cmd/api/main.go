@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/InnoMafia/mafia-api/internal/handler"
+	gamehandler "github.com/InnoMafia/mafia-api/internal/handler/game"
 	"github.com/InnoMafia/mafia-api/internal/repository"
 	"github.com/InnoMafia/mafia-api/internal/usecase"
 	"google.golang.org/grpc"
@@ -40,8 +41,18 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		return err
 	}
 	defer database.Close()
+	if err := database.EnsureGamesSchema(ctx); err != nil {
+		return fmt.Errorf("initialize game storage: %w", err)
+	}
 
 	getServiceStatus := usecase.NewGetServiceStatus(database)
+	club := os.Getenv("MAFIA_LOCAL_JUDGE_CLUB")
+	actor := usecase.GameActor{}
+	if club != "" {
+		// Only the explicitly enabled loopback development stand provisions a judge here.
+		actor.Memberships = map[string][]string{club: {"judge"}}
+	}
+	games := gamehandler.New(usecase.NewGames(database), actor, club)
 
 	grpcAddr := os.Getenv("GRPC_ADDR")
 	if grpcAddr == "" {
@@ -69,7 +80,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 
 	rpc := grpc.NewServer()
 	defer rpc.Stop()
-	routes, err := handler.New(ctx, rpc, conn, getServiceStatus)
+	routes, err := handler.New(ctx, rpc, conn, getServiceStatus, games)
 	if err != nil {
 		return fmt.Errorf("register HTTP gateway: %w", err)
 	}

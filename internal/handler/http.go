@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/InnoMafia/mafia-api"
+	gamev1 "github.com/InnoMafia/mafia-api/gen/go/mafia/game/v1"
 	platformv1 "github.com/InnoMafia/mafia-api/gen/go/mafia/platform/v1"
 	"github.com/InnoMafia/mafia-api/internal/handler/platform"
 	"github.com/InnoMafia/mafia-api/internal/usecase"
@@ -14,12 +15,18 @@ import (
 	"google.golang.org/grpc"
 )
 
-func New(ctx context.Context, rpc *grpc.Server, conn *grpc.ClientConn, getServiceStatus *usecase.GetServiceStatus) (http.Handler, error) {
+func New(ctx context.Context, rpc *grpc.Server, conn *grpc.ClientConn, getServiceStatus *usecase.GetServiceStatus, games gamev1.GameServiceServer) (http.Handler, error) {
 	platformv1.RegisterPlatformServiceServer(rpc, platform.New(getServiceStatus))
 
 	gateway := runtime.NewServeMux()
 	if err := platformv1.RegisterPlatformServiceHandler(ctx, gateway, conn); err != nil {
 		return nil, err
+	}
+	if games != nil {
+		gamev1.RegisterGameServiceServer(rpc, games)
+		if err := gamev1.RegisterGameServiceHandler(ctx, gateway, conn); err != nil {
+			return nil, err
+		}
 	}
 
 	mux := http.NewServeMux()
@@ -40,6 +47,11 @@ func New(ctx context.Context, rpc *grpc.Server, conn *grpc.ClientConn, getServic
 	})
 	const docsPath = "/api/docs/"
 	mux.Handle("GET "+docsPath, v5emb.New("InnoMafia API", openAPIPath, docsPath))
+	const gamesOpenAPIPath = "/api/games-openapi.json"
+	mux.HandleFunc("GET "+gamesOpenAPIPath, func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, mafiaapi.GamesOpenAPI())
+	})
 	mux.Handle("/api/", gateway)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
