@@ -12,7 +12,7 @@ gRPC и HTTP/JSON. Для запуска с вебом и PostgreSQL испол�
 ```bash
 make generate
 make check
-DATABASE_URL='postgresql://localhost/mafia' go run ./cmd/api
+MAFIA_LOCAL_JUDGE_CLUB=local DATABASE_URL='postgresql://localhost/mafia' go run ./cmd/api
 ```
 
 `HTTP_ADDR` по умолчанию `127.0.0.1:8080`, `GRPC_ADDR` —
@@ -33,8 +33,14 @@ DATABASE_URL='postgresql://localhost/mafia' go run ./cmd/api
 PostgreSQL. Клиент ведёт таймер сам. API хранит сведения о записи речи,
 которые нужны для выставления кандидатов и начисления фолов, без времени
 окончания речи. HTTP-контракт игр доступен через `/api/games-openapi.json`.
-Локальный Compose задаёт `MAFIA_LOCAL_JUDGE_CLUB` для стенда на loopback.
-В остальных установках без настроенного субъекта доступ к играм закрыт.
+Переменная `MAFIA_LOCAL_JUDGE_CLUB` выбирает рабочее пространство. Права
+на объекты проверяются сервером при каждом запросе. Вход по электронной
+почте и паролю через `POST /api/v1/auth` создаёт сессию на семь дней.
+HTTP-клиент передаёт cookie `inno_session`, клиент gRPC — метаданные
+`inno-session`. Для HTTPS включите `MAFIA_SECURE_COOKIES=true`.
+Для выдачи прав первого администратора при регистрации задайте секрет
+`MAFIA_ADMIN_TOKEN` длиной от 24 байт. Локальный `make dev` в mafia-ops
+генерирует его автоматически.
 
 Для каждого сервиса в `api/` есть один `.proto` с RPC, типами запросов и ответов
 и HTTP-привязками `google.api.http`. [Пример контракта](api/mafia/platform/v1/platform.proto)

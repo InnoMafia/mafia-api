@@ -1,0 +1,224 @@
+package usecase
+
+import (
+	"context"
+	"crypto/pbkdf2"
+	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
+	"errors"
+	"net/mail"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+)
+
+var ErrLogin = errors.New("Неверная почта или пароль")
+var ErrAttempts = errors.New("Слишком много попыток. Попробуйте через минуту")
+
+type AccessStore interface {
+	DeleteEntry(context.Context, string, string, string, Identity) error
+	LeaveClub(context.Context, string, string, string, string) error
+	Register(context.Context, string, string, string, string, []byte, []byte, bool) (string, error)
+	Password(context.Context, string, string) (string, []byte, []byte, error)
+	Login(context.Context, string, []byte, []byte) error
+	Logout(context.Context, []byte) error
+	Identify(context.Context, string, []byte) (Identity, error)
+	Permissions(context.Context, string, Identity) (Permissions, error)
+	GameEvent(context.Context, string, string) (string, error)
+	ChangeAccess(context.Context, string, Change) error
+	StoreMedia(context.Context, string, string, string, []byte) error
+	Media(context.Context, string, string) ([]byte, error)
+	Channel(context.Context, string, string, string, string, string) (Channel, error)
+	Live(context.Context, string, string) (Channel, error)
+	GetGame(context.Context, string, string) (GameRecord, error)
+}
+
+type Identity struct {
+	ID     string `json:"id"`
+	Alias  string `json:"alias"`
+	ClubID string `json:"clubId"`
+	Admin  bool   `json:"admin"`
+}
+type Change struct {
+	Scope  string `json:"scope"`
+	Target string `json:"target"`
+	Player string `json:"playerId"`
+	Role   string `json:"role"`
+	Action string `json:"status"`
+}
+type Permissions struct {
+	Identity
+	ClubJudge  map[string]bool   `json:"clubJudge"`
+	Organizer  map[string]bool   `json:"organizer"`
+	Clubs      map[string]bool   `json:"clubs"`
+	Manage     map[string]bool   `json:"manage"`
+	Judge      map[string]bool   `json:"judge"`
+	Operator   map[string]bool   `json:"operator"`
+	Images     map[string]string `json:"images"`
+	Entries    []Change          `json:"entries"`
+	Registered []string          `json:"registered"`
+}
+type Access struct {
+	db               AccessStore
+	workspace, setup string
+	mu               sync.Mutex
+	reset            time.Time
+	attempts         map[string]int
+}
+
+func NewAccess(db AccessStore, workspace, setup string) *Access {
+	return &Access{db: db, workspace: workspace, setup: setup}
+}
+func digest(v string) []byte { h := sha256.Sum256([]byte(v)); return h[:] }
+func (a *Access) Authenticate(ctx context.Context, action, email, alias, password, name, setup, previous string) (string, error) {
+	if action == "logout" {
+		return "", a.db.Logout(ctx, digest(previous))
+	}
+	email = strings.ToLower(strings.TrimSpace(email))
+	address, parseErr := mail.ParseAddress(email)
+	alias = normalize(alias)
+	if a.workspace == "" || parseErr != nil || address.Address != email || len(email) > 254 || utf8.RuneCountInString(password) < 10 || utf8.RuneCountInString(password) > 128 {
+		return "", ErrLogin
+	}
+	a.mu.Lock()
+	if time.Now().After(a.reset) {
+		a.reset = time.Now().Add(time.Minute)
+		a.attempts = map[string]int{}
+	}
+	a.attempts[email]++
+	a.attempts[""]++
+	limited := a.attempts[email] > 10 || a.attempts[""] > 100
+	a.mu.Unlock()
+	if limited {
+		return "", ErrAttempts
+	}
+	var id string
+	var err error
+	switch action {
+	case "register":
+		name = strings.TrimSpace(name)
+		if !aliasPattern.MatchString(alias) || !validText(name, 1, 40) {
+			return "", ErrEntry
+		}
+		admin := setup != ""
+		if admin && (len(a.setup) < 24 || subtle.ConstantTimeCompare(digest(setup), digest(a.setup)) != 1) {
+			return "", ErrLogin
+		}
+		salt := make([]byte, 16)
+		rand.Read(salt)
+		hash, errHash := pbkdf2.Key(sha256.New, password, salt, 600000, 32)
+		if errHash != nil {
+			return "", errHash
+		}
+		id, err = a.db.Register(ctx, a.workspace, email, alias, name, salt, hash, admin)
+	case "login":
+		var salt, expected []byte
+		id, salt, expected, err = a.db.Password(ctx, a.workspace, email)
+		actual, hashErr := pbkdf2.Key(sha256.New, password, salt, 600000, 32)
+		if hashErr != nil || err != nil || subtle.ConstantTimeCompare(actual, expected) != 1 {
+			return "", ErrLogin
+		}
+	default:
+		return "", ErrEntry
+	}
+	if err != nil {
+		return "", err
+	}
+	token := rand.Text() + rand.Text()
+	return token, a.db.Login(ctx, id, digest(token), digest(previous))
+}
+
+type permissionKey struct{}
+
+func WithPermissions(ctx context.Context, p Permissions) context.Context {
+	return context.WithValue(ctx, permissionKey{}, p)
+}
+func Rights(ctx context.Context) Permissions {
+	p, _ := ctx.Value(permissionKey{}).(Permissions)
+	return p
+}
+func (a *Access) Current(ctx context.Context, token string) (Permissions, error) {
+	var who Identity
+	if token != "" {
+		var err error
+		who, err = a.db.Identify(ctx, a.workspace, digest(token))
+		if err != nil {
+			return Permissions{}, err
+		}
+	}
+	return a.db.Permissions(ctx, a.workspace, who)
+}
+func (a *Access) CanPlay(ctx context.Context, id string) bool {
+	event, err := a.db.GameEvent(ctx, a.workspace, id)
+	return err == nil && Rights(ctx).Judge[event]
+}
+func (a *Access) Change(ctx context.Context, c Change) error {
+	p := Rights(ctx)
+	if p.ID == "" || c.Target == "" {
+		return ErrGameForbidden
+	}
+	club := c.Scope == "club"
+	if c.Action == "grant" || c.Action == "revoke" {
+		if !p.canAssign(c.Scope, c.Target, c.Role) {
+			return ErrGameForbidden
+		}
+		if c.Player == "" {
+			return ErrEntry
+		}
+		return a.db.ChangeAccess(ctx, a.workspace, c)
+	}
+	if !club && c.Scope != "tournament" {
+		return ErrEntry
+	}
+	manager := (club && p.Clubs[c.Target]) || (!club && p.CanOrganize(c.Target))
+	switch c.Action {
+	case "leave":
+		if !club {
+			return ErrEntry
+		}
+		return a.db.LeaveClub(ctx, a.workspace, c.Target, p.ID, c.Player)
+	case "apply":
+		c.Player = p.ID
+		if club && p.ClubID != "" {
+			return ErrEntry
+		}
+	case "accept", "reject":
+		if !manager {
+			return ErrGameForbidden
+		}
+	default:
+		return ErrEntry
+	}
+	return a.db.ChangeAccess(ctx, a.workspace, c)
+}
+func (p Permissions) CanManagePlayer(id, club string) bool {
+	return p.Admin || (p.ID != "" && p.ID == id && club == p.ClubID)
+}
+
+func (a *Access) Delete(ctx context.Context, scope, id string) error {
+	p := Rights(ctx)
+	if p.ID == "" || id == "" || !(scope == "club" && p.Clubs[id] || scope == "event" && p.Manage[id]) {
+		return ErrGameForbidden
+	}
+	return a.db.DeleteEntry(ctx, a.workspace, scope, id, p.Identity)
+}
+
+func (p Permissions) CanOrganize(event string) bool {
+	return p.Manage[event] || p.Organizer[event]
+}
+func (p Permissions) canAssign(scope, target, role string) bool {
+	switch scope {
+	case "club":
+		return role == "judge" && p.Clubs[target]
+	case "rating":
+		return role == "judge" && p.Manage[target]
+	case "tournament":
+		if role == "organizer" {
+			return p.Manage[target]
+		}
+		return (role == "judge" || role == "operator") && p.CanOrganize(target)
+	}
+	return false
+}

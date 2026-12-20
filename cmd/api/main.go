@@ -47,15 +47,13 @@ func run(ctx context.Context, logger *slog.Logger) error {
 
 	getServiceStatus := usecase.NewGetServiceStatus(database)
 	club := os.Getenv("MAFIA_LOCAL_JUDGE_CLUB")
-	if err := database.EnsureWorkspace(ctx, club); err != nil {
-		return fmt.Errorf("initialize club: %w", err)
-	}
 	actor := usecase.GameActor{}
 	if club != "" {
-		// Only the explicitly enabled loopback development stand provisions a judge here.
+		// Workspace storage is accessed only after the per-request gRPC authorization check.
 		actor.Memberships = map[string][]string{club: {"judge"}}
 	}
-	games := gamehandler.New(usecase.NewGames(database), actor, club)
+	access := usecase.NewAccess(database, club, os.Getenv("MAFIA_ADMIN_TOKEN"))
+	games := gamehandler.New(usecase.NewGames(database), actor, club, access)
 
 	grpcAddr := os.Getenv("GRPC_ADDR")
 	if grpcAddr == "" {
@@ -81,7 +79,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 	defer conn.Close()
 
-	rpc := grpc.NewServer()
+	rpc := grpc.NewServer(grpc.UnaryInterceptor(games.Authorize))
 	defer rpc.Stop()
 	routes, err := handler.New(ctx, rpc, conn, getServiceStatus, games)
 	if err != nil {
@@ -94,7 +92,7 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 	server := &http.Server{
 		Addr:              httpAddr,
-		Handler:           routes,
+		Handler:           http.NewCrossOriginProtection().Handler(routes),
 		ReadHeaderTimeout: 5 * time.Second,
 		IdleTimeout:       time.Minute,
 	}

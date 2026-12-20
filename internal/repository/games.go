@@ -46,7 +46,7 @@ func (d *Database) CreateGame(ctx context.Context, club string, state judge.Stat
 		return usecase.GameRecord{}, err
 	}
 	defer tx.Rollback(ctx)
-	err = tx.QueryRow(ctx, `SELECT id FROM events WHERE workspace=$1 AND kind='ratings' AND (id=$2 OR ($2='' AND is_default)) FOR UPDATE`, club, state.EventID).Scan(&state.EventID)
+	err = tx.QueryRow(ctx, `SELECT id FROM events WHERE workspace=$1 AND kind='ratings' AND id=$2 FOR UPDATE`, club, state.EventID).Scan(&state.EventID)
 	if err != nil {
 		return usecase.GameRecord{}, directoryError(err)
 	}
@@ -107,7 +107,7 @@ func (d *Database) DeleteGame(ctx context.Context, club, id string) error {
 	return nil
 }
 
-func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int, mutate func(*judge.State) error) (usecase.GameRecord, error) {
+func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int, mutate func(*judge.State, usecase.PreviousSeating) error) (usecase.GameRecord, error) {
 	tx, err := d.pool.Begin(ctx)
 	if err != nil {
 		return usecase.GameRecord{}, err
@@ -120,7 +120,23 @@ func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int
 	if game.Revision != revision {
 		return usecase.GameRecord{}, usecase.ErrGameConflict
 	}
-	if err := mutate(&game.State); err != nil {
+	previous := func() ([]judge.Player, error) {
+		// Tournament numbers include parallel tables. Only read an earlier round at this table.
+		source, err := scanGame(tx.QueryRow(ctx, `
+            SELECT id, number, revision, state, event_id FROM games
+            WHERE club_id=$1 AND event_id=$2 AND number<$3 AND deleted_at IS NULL
+              AND ($4::int=0 OR ((state->>'round')::int=$4-1 AND (state->>'table')::int=$5))
+            ORDER BY number DESC LIMIT 1 FOR SHARE`,
+			club, game.State.EventID, game.Number, game.State.Round, game.State.Table))
+		if errors.Is(err, usecase.ErrGameNotFound) {
+			return nil, judge.ErrNoSeating
+		}
+		if err != nil {
+			return nil, err
+		}
+		return source.State.Players, nil
+	}
+	if err := mutate(&game.State, previous); err != nil {
 		return usecase.GameRecord{}, err
 	}
 	encoded, err := json.Marshal(game.State)

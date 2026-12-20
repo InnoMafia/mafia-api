@@ -13,12 +13,18 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
 	"github.com/swaggest/swgui/v5emb"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/metadata"
 )
 
 func New(ctx context.Context, rpc *grpc.Server, conn *grpc.ClientConn, getServiceStatus *usecase.GetServiceStatus, games gamev1.GameServiceServer) (http.Handler, error) {
 	platformv1.RegisterPlatformServiceServer(rpc, platform.New(getServiceStatus))
 
-	gateway := runtime.NewServeMux()
+	gateway := runtime.NewServeMux(runtime.WithMetadata(func(ctx context.Context, r *http.Request) metadata.MD {
+		if c, err := r.Cookie("inno_session"); err == nil {
+			return metadata.Pairs("inno-session", c.Value)
+		}
+		return nil
+	}), runtime.WithOutgoingHeaderMatcher(func(key string) (string, bool) { return "Set-Cookie", key == "inno-cookie" }))
 	if err := platformv1.RegisterPlatformServiceHandler(ctx, gateway, conn); err != nil {
 		return nil, err
 	}
@@ -52,7 +58,12 @@ func New(ctx context.Context, rpc *grpc.Server, conn *grpc.ClientConn, getServic
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = io.WriteString(w, mafiaapi.GamesOpenAPI())
 	})
-	mux.Handle("/api/", gateway)
+	if files, ok := games.(interface {
+		Image(http.ResponseWriter, *http.Request)
+	}); ok {
+		mux.HandleFunc("GET /api/v1/images/{version}", files.Image)
+	}
+	mux.Handle("/api/", http.MaxBytesHandler(gateway, 3<<20))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
