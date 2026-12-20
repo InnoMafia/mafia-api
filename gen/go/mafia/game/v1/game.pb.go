@@ -1190,6 +1190,7 @@ type ClubProfile struct {
 	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	City          string                 `protobuf:"bytes,4,opt,name=city,proto3" json:"city,omitempty"`
 	Description   string                 `protobuf:"bytes,5,opt,name=description,proto3" json:"description,omitempty"`
+	OwnerId       string                 `protobuf:"bytes,6,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1255,6 +1256,13 @@ func (x *ClubProfile) GetCity() string {
 func (x *ClubProfile) GetDescription() string {
 	if x != nil {
 		return x.Description
+	}
+	return ""
+}
+
+func (x *ClubProfile) GetOwnerId() string {
+	if x != nil {
+		return x.OwnerId
 	}
 	return ""
 }
@@ -1707,6 +1715,166 @@ func (x *SaveClubResponse) GetAlias() string {
 	return ""
 }
 
+type DeleteClubRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteClubRequest) Reset() {
+	*x = DeleteClubRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteClubRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteClubRequest) ProtoMessage() {}
+
+func (x *DeleteClubRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteClubRequest.ProtoReflect.Descriptor instead.
+func (*DeleteClubRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *DeleteClubRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteClubResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteClubResponse) Reset() {
+	*x = DeleteClubResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteClubResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteClubResponse) ProtoMessage() {}
+
+func (x *DeleteClubResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteClubResponse.ProtoReflect.Descriptor instead.
+func (*DeleteClubResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{26}
+}
+
+type DeleteEventRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteEventRequest) Reset() {
+	*x = DeleteEventRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteEventRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteEventRequest) ProtoMessage() {}
+
+func (x *DeleteEventRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteEventRequest.ProtoReflect.Descriptor instead.
+func (*DeleteEventRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *DeleteEventRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteEventResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteEventResponse) Reset() {
+	*x = DeleteEventResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteEventResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteEventResponse) ProtoMessage() {}
+
+func (x *DeleteEventResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteEventResponse.ProtoReflect.Descriptor instead.
+func (*DeleteEventResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{28}
+}
+
 type CreateEventRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ClubId        string                 `protobuf:"bytes,1,opt,name=club_id,json=clubId,proto3" json:"club_id,omitempty"`
@@ -1720,7 +1888,7 @@ type CreateEventRequest struct {
 
 func (x *CreateEventRequest) Reset() {
 	*x = CreateEventRequest{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[25]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1732,7 +1900,7 @@ func (x *CreateEventRequest) String() string {
 func (*CreateEventRequest) ProtoMessage() {}
 
 func (x *CreateEventRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[25]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1745,7 +1913,7 @@ func (x *CreateEventRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateEventRequest.ProtoReflect.Descriptor instead.
 func (*CreateEventRequest) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{25}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CreateEventRequest) GetClubId() string {
@@ -1792,7 +1960,7 @@ type CreateEventResponse struct {
 
 func (x *CreateEventResponse) Reset() {
 	*x = CreateEventResponse{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[26]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1804,7 +1972,7 @@ func (x *CreateEventResponse) String() string {
 func (*CreateEventResponse) ProtoMessage() {}
 
 func (x *CreateEventResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[26]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1817,7 +1985,7 @@ func (x *CreateEventResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateEventResponse.ProtoReflect.Descriptor instead.
 func (*CreateEventResponse) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{26}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CreateEventResponse) GetId() string {
@@ -1838,7 +2006,7 @@ type PublishRoundRequest struct {
 
 func (x *PublishRoundRequest) Reset() {
 	*x = PublishRoundRequest{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[27]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1850,7 +2018,7 @@ func (x *PublishRoundRequest) String() string {
 func (*PublishRoundRequest) ProtoMessage() {}
 
 func (x *PublishRoundRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[27]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1863,7 +2031,7 @@ func (x *PublishRoundRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishRoundRequest.ProtoReflect.Descriptor instead.
 func (*PublishRoundRequest) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{27}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *PublishRoundRequest) GetEventId() string {
@@ -1895,7 +2063,7 @@ type PublishRoundResponse struct {
 
 func (x *PublishRoundResponse) Reset() {
 	*x = PublishRoundResponse{}
-	mi := &file_mafia_game_v1_game_proto_msgTypes[28]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1907,7 +2075,7 @@ func (x *PublishRoundResponse) String() string {
 func (*PublishRoundResponse) ProtoMessage() {}
 
 func (x *PublishRoundResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_mafia_game_v1_game_proto_msgTypes[28]
+	mi := &file_mafia_game_v1_game_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1920,7 +2088,639 @@ func (x *PublishRoundResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PublishRoundResponse.ProtoReflect.Descriptor instead.
 func (*PublishRoundResponse) Descriptor() ([]byte, []int) {
-	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{28}
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{32}
+}
+
+type AuthenticateRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Action        string                 `protobuf:"bytes,1,opt,name=action,proto3" json:"action,omitempty"`
+	Alias         string                 `protobuf:"bytes,2,opt,name=alias,proto3" json:"alias,omitempty"`
+	Password      string                 `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+	Setup         string                 `protobuf:"bytes,5,opt,name=setup,proto3" json:"setup,omitempty"`
+	Email         string                 `protobuf:"bytes,6,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuthenticateRequest) Reset() {
+	*x = AuthenticateRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuthenticateRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuthenticateRequest) ProtoMessage() {}
+
+func (x *AuthenticateRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuthenticateRequest.ProtoReflect.Descriptor instead.
+func (*AuthenticateRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *AuthenticateRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *AuthenticateRequest) GetAlias() string {
+	if x != nil {
+		return x.Alias
+	}
+	return ""
+}
+
+func (x *AuthenticateRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *AuthenticateRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *AuthenticateRequest) GetSetup() string {
+	if x != nil {
+		return x.Setup
+	}
+	return ""
+}
+
+func (x *AuthenticateRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type AuthenticateResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          *structpb.Struct       `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AuthenticateResponse) Reset() {
+	*x = AuthenticateResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AuthenticateResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AuthenticateResponse) ProtoMessage() {}
+
+func (x *AuthenticateResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AuthenticateResponse.ProtoReflect.Descriptor instead.
+func (*AuthenticateResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *AuthenticateResponse) GetData() *structpb.Struct {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type GetAccountRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccountRequest) Reset() {
+	*x = GetAccountRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccountRequest) ProtoMessage() {}
+
+func (x *GetAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccountRequest.ProtoReflect.Descriptor instead.
+func (*GetAccountRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{35}
+}
+
+type GetAccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          *structpb.Struct       `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccountResponse) Reset() {
+	*x = GetAccountResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccountResponse) ProtoMessage() {}
+
+func (x *GetAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccountResponse.ProtoReflect.Descriptor instead.
+func (*GetAccountResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *GetAccountResponse) GetData() *structpb.Struct {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type ManageAccessRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Action        string                 `protobuf:"bytes,1,opt,name=action,proto3" json:"action,omitempty"`
+	Scope         string                 `protobuf:"bytes,2,opt,name=scope,proto3" json:"scope,omitempty"`
+	Target        string                 `protobuf:"bytes,3,opt,name=target,proto3" json:"target,omitempty"`
+	PlayerId      string                 `protobuf:"bytes,4,opt,name=player_id,json=playerId,proto3" json:"player_id,omitempty"`
+	Role          string                 `protobuf:"bytes,5,opt,name=role,proto3" json:"role,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ManageAccessRequest) Reset() {
+	*x = ManageAccessRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ManageAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ManageAccessRequest) ProtoMessage() {}
+
+func (x *ManageAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ManageAccessRequest.ProtoReflect.Descriptor instead.
+func (*ManageAccessRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ManageAccessRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *ManageAccessRequest) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *ManageAccessRequest) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
+func (x *ManageAccessRequest) GetPlayerId() string {
+	if x != nil {
+		return x.PlayerId
+	}
+	return ""
+}
+
+func (x *ManageAccessRequest) GetRole() string {
+	if x != nil {
+		return x.Role
+	}
+	return ""
+}
+
+type ManageAccessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          *structpb.Struct       `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ManageAccessResponse) Reset() {
+	*x = ManageAccessResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ManageAccessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ManageAccessResponse) ProtoMessage() {}
+
+func (x *ManageAccessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ManageAccessResponse.ProtoReflect.Descriptor instead.
+func (*ManageAccessResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *ManageAccessResponse) GetData() *structpb.Struct {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type UploadImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Scope         string                 `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
+	Target        string                 `protobuf:"bytes,2,opt,name=target,proto3" json:"target,omitempty"`
+	Image         []byte                 `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadImageRequest) Reset() {
+	*x = UploadImageRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadImageRequest) ProtoMessage() {}
+
+func (x *UploadImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadImageRequest.ProtoReflect.Descriptor instead.
+func (*UploadImageRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *UploadImageRequest) GetScope() string {
+	if x != nil {
+		return x.Scope
+	}
+	return ""
+}
+
+func (x *UploadImageRequest) GetTarget() string {
+	if x != nil {
+		return x.Target
+	}
+	return ""
+}
+
+func (x *UploadImageRequest) GetImage() []byte {
+	if x != nil {
+		return x.Image
+	}
+	return nil
+}
+
+type UploadImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          *structpb.Struct       `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UploadImageResponse) Reset() {
+	*x = UploadImageResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UploadImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UploadImageResponse) ProtoMessage() {}
+
+func (x *UploadImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UploadImageResponse.ProtoReflect.Descriptor instead.
+func (*UploadImageResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *UploadImageResponse) GetData() *structpb.Struct {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type StudioRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	EventId       string                 `protobuf:"bytes,1,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	Action        string                 `protobuf:"bytes,2,opt,name=action,proto3" json:"action,omitempty"`
+	GameId        string                 `protobuf:"bytes,3,opt,name=game_id,json=gameId,proto3" json:"game_id,omitempty"`
+	Scene         string                 `protobuf:"bytes,4,opt,name=scene,proto3" json:"scene,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StudioRequest) Reset() {
+	*x = StudioRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudioRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudioRequest) ProtoMessage() {}
+
+func (x *StudioRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudioRequest.ProtoReflect.Descriptor instead.
+func (*StudioRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *StudioRequest) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
+}
+
+func (x *StudioRequest) GetAction() string {
+	if x != nil {
+		return x.Action
+	}
+	return ""
+}
+
+func (x *StudioRequest) GetGameId() string {
+	if x != nil {
+		return x.GameId
+	}
+	return ""
+}
+
+func (x *StudioRequest) GetScene() string {
+	if x != nil {
+		return x.Scene
+	}
+	return ""
+}
+
+type StudioResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          *structpb.Struct       `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StudioResponse) Reset() {
+	*x = StudioResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StudioResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StudioResponse) ProtoMessage() {}
+
+func (x *StudioResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StudioResponse.ProtoReflect.Descriptor instead.
+func (*StudioResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *StudioResponse) GetData() *structpb.Struct {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type ReadBroadcastRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadBroadcastRequest) Reset() {
+	*x = ReadBroadcastRequest{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadBroadcastRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadBroadcastRequest) ProtoMessage() {}
+
+func (x *ReadBroadcastRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadBroadcastRequest.ProtoReflect.Descriptor instead.
+func (*ReadBroadcastRequest) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *ReadBroadcastRequest) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type ReadBroadcastResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Data          *structpb.Struct       `protobuf:"bytes,1,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadBroadcastResponse) Reset() {
+	*x = ReadBroadcastResponse{}
+	mi := &file_mafia_game_v1_game_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadBroadcastResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadBroadcastResponse) ProtoMessage() {}
+
+func (x *ReadBroadcastResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_mafia_game_v1_game_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadBroadcastResponse.ProtoReflect.Descriptor instead.
+func (*ReadBroadcastResponse) Descriptor() ([]byte, []int) {
+	return file_mafia_game_v1_game_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *ReadBroadcastResponse) GetData() *structpb.Struct {
+	if x != nil {
+		return x.Data
+	}
+	return nil
 }
 
 var File_mafia_game_v1_game_proto protoreflect.FileDescriptor
@@ -2017,13 +2817,14 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
 	"\x04city\x18\x04 \x01(\tR\x04city\x12\x17\n" +
 	"\aclub_id\x18\x05 \x01(\tR\x06clubId\x12-\n" +
-	"\x05stats\x18\x06 \x01(\v2\x17.mafia.game.v1.StandingR\x05stats\"}\n" +
+	"\x05stats\x18\x06 \x01(\v2\x17.mafia.game.v1.StandingR\x05stats\"\x98\x01\n" +
 	"\vClubProfile\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05alias\x18\x02 \x01(\tR\x05alias\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
 	"\x04city\x18\x04 \x01(\tR\x04city\x12 \n" +
-	"\vdescription\x18\x05 \x01(\tR\vdescription\"\xf1\x01\n" +
+	"\vdescription\x18\x05 \x01(\tR\vdescription\x12\x19\n" +
+	"\bowner_id\x18\x06 \x01(\tR\aownerId\"\xf1\x01\n" +
 	"\x05Event\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\aclub_id\x18\x02 \x01(\tR\x06clubId\x12\x12\n" +
@@ -2058,7 +2859,13 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\x04city\x18\x04 \x01(\tR\x04city\x12 \n" +
 	"\vdescription\x18\x05 \x01(\tR\vdescription\"(\n" +
 	"\x10SaveClubResponse\x12\x14\n" +
-	"\x05alias\x18\x01 \x01(\tR\x05alias\"\x87\x01\n" +
+	"\x05alias\x18\x01 \x01(\tR\x05alias\"#\n" +
+	"\x11DeleteClubRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x14\n" +
+	"\x12DeleteClubResponse\"$\n" +
+	"\x12DeleteEventRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
+	"\x13DeleteEventResponse\"\x87\x01\n" +
 	"\x12CreateEventRequest\x12\x17\n" +
 	"\aclub_id\x18\x01 \x01(\tR\x06clubId\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
@@ -2072,12 +2879,59 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\n" +
 	"player_ids\x18\x02 \x03(\tR\tplayerIds\x12\x14\n" +
 	"\x05round\x18\x03 \x01(\x05R\x05round\"\x16\n" +
-	"\x14PublishRoundResponse2\x86\t\n" +
-	"\vGameService\x12r\n" +
+	"\x14PublishRoundResponse\"\x9f\x01\n" +
+	"\x13AuthenticateRequest\x12\x16\n" +
+	"\x06action\x18\x01 \x01(\tR\x06action\x12\x14\n" +
+	"\x05alias\x18\x02 \x01(\tR\x05alias\x12\x1a\n" +
+	"\bpassword\x18\x03 \x01(\tR\bpassword\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\x12\x14\n" +
+	"\x05setup\x18\x05 \x01(\tR\x05setup\x12\x14\n" +
+	"\x05email\x18\x06 \x01(\tR\x05email\"C\n" +
+	"\x14AuthenticateResponse\x12+\n" +
+	"\x04data\x18\x01 \x01(\v2\x17.google.protobuf.StructR\x04data\"\x13\n" +
+	"\x11GetAccountRequest\"A\n" +
+	"\x12GetAccountResponse\x12+\n" +
+	"\x04data\x18\x01 \x01(\v2\x17.google.protobuf.StructR\x04data\"\x8c\x01\n" +
+	"\x13ManageAccessRequest\x12\x16\n" +
+	"\x06action\x18\x01 \x01(\tR\x06action\x12\x14\n" +
+	"\x05scope\x18\x02 \x01(\tR\x05scope\x12\x16\n" +
+	"\x06target\x18\x03 \x01(\tR\x06target\x12\x1b\n" +
+	"\tplayer_id\x18\x04 \x01(\tR\bplayerId\x12\x12\n" +
+	"\x04role\x18\x05 \x01(\tR\x04role\"C\n" +
+	"\x14ManageAccessResponse\x12+\n" +
+	"\x04data\x18\x01 \x01(\v2\x17.google.protobuf.StructR\x04data\"X\n" +
+	"\x12UploadImageRequest\x12\x14\n" +
+	"\x05scope\x18\x01 \x01(\tR\x05scope\x12\x16\n" +
+	"\x06target\x18\x02 \x01(\tR\x06target\x12\x14\n" +
+	"\x05image\x18\x03 \x01(\fR\x05image\"B\n" +
+	"\x13UploadImageResponse\x12+\n" +
+	"\x04data\x18\x01 \x01(\v2\x17.google.protobuf.StructR\x04data\"q\n" +
+	"\rStudioRequest\x12\x19\n" +
+	"\bevent_id\x18\x01 \x01(\tR\aeventId\x12\x16\n" +
+	"\x06action\x18\x02 \x01(\tR\x06action\x12\x17\n" +
+	"\agame_id\x18\x03 \x01(\tR\x06gameId\x12\x14\n" +
+	"\x05scene\x18\x04 \x01(\tR\x05scene\"=\n" +
+	"\x0eStudioResponse\x12+\n" +
+	"\x04data\x18\x01 \x01(\v2\x17.google.protobuf.StructR\x04data\",\n" +
+	"\x14ReadBroadcastRequest\x12\x14\n" +
+	"\x05token\x18\x01 \x01(\tR\x05token\"D\n" +
+	"\x15ReadBroadcastResponse\x12+\n" +
+	"\x04data\x18\x01 \x01(\v2\x17.google.protobuf.StructR\x04data2\x87\x10\n" +
+	"\vGameService\x12p\n" +
+	"\fAuthenticate\x12\".mafia.game.v1.AuthenticateRequest\x1a#.mafia.game.v1.AuthenticateResponse\"\x17\x82\xd3\xe4\x93\x02\x11:\x01*\"\f/api/v1/auth\x12j\n" +
+	"\n" +
+	"GetAccount\x12 .mafia.game.v1.GetAccountRequest\x1a!.mafia.game.v1.GetAccountResponse\"\x17\x82\xd3\xe4\x93\x02\x11\x12\x0f/api/v1/account\x12r\n" +
+	"\fManageAccess\x12\".mafia.game.v1.ManageAccessRequest\x1a#.mafia.game.v1.ManageAccessResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/api/v1/access\x12o\n" +
+	"\vUploadImage\x12!.mafia.game.v1.UploadImageRequest\x1a\".mafia.game.v1.UploadImageResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/api/v1/images\x12`\n" +
+	"\x06Studio\x12\x1c.mafia.game.v1.StudioRequest\x1a\x1d.mafia.game.v1.StudioResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/api/v1/studio\x12x\n" +
+	"\rReadBroadcast\x12#.mafia.game.v1.ReadBroadcastRequest\x1a$.mafia.game.v1.ReadBroadcastResponse\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/api/v1/broadcast\x12r\n" +
 	"\fGetDirectory\x12\".mafia.game.v1.GetDirectoryRequest\x1a#.mafia.game.v1.GetDirectoryResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/api/v1/directory\x12m\n" +
 	"\n" +
 	"SavePlayer\x12 .mafia.game.v1.SavePlayerRequest\x1a!.mafia.game.v1.SavePlayerResponse\"\x1a\x82\xd3\xe4\x93\x02\x14:\x01*\"\x0f/api/v1/players\x12e\n" +
-	"\bSaveClub\x12\x1e.mafia.game.v1.SaveClubRequest\x1a\x1f.mafia.game.v1.SaveClubResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/api/v1/clubs\x12o\n" +
+	"\bSaveClub\x12\x1e.mafia.game.v1.SaveClubRequest\x1a\x1f.mafia.game.v1.SaveClubResponse\"\x18\x82\xd3\xe4\x93\x02\x12:\x01*\"\r/api/v1/clubs\x12m\n" +
+	"\n" +
+	"DeleteClub\x12 .mafia.game.v1.DeleteClubRequest\x1a!.mafia.game.v1.DeleteClubResponse\"\x1a\x82\xd3\xe4\x93\x02\x14*\x12/api/v1/clubs/{id}\x12q\n" +
+	"\vDeleteEvent\x12!.mafia.game.v1.DeleteEventRequest\x1a\".mafia.game.v1.DeleteEventResponse\"\x1b\x82\xd3\xe4\x93\x02\x15*\x13/api/v1/events/{id}\x12o\n" +
 	"\vCreateEvent\x12!.mafia.game.v1.CreateEventRequest\x1a\".mafia.game.v1.CreateEventResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/api/v1/events\x12\x84\x01\n" +
 	"\fPublishRound\x12\".mafia.game.v1.PublishRoundRequest\x1a#.mafia.game.v1.PublishRoundResponse\"+\x82\xd3\xe4\x93\x02%:\x01*\" /api/v1/events/{event_id}/rounds\x12e\n" +
 	"\tListGames\x12\x1f.mafia.game.v1.ListGamesRequest\x1a .mafia.game.v1.ListGamesResponse\"\x15\x82\xd3\xe4\x93\x02\x0f\x12\r/api/v1/games\x12k\n" +
@@ -2100,7 +2954,7 @@ func file_mafia_game_v1_game_proto_rawDescGZIP() []byte {
 	return file_mafia_game_v1_game_proto_rawDescData
 }
 
-var file_mafia_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 29)
+var file_mafia_game_v1_game_proto_msgTypes = make([]protoimpl.MessageInfo, 45)
 var file_mafia_game_v1_game_proto_goTypes = []any{
 	(*ListGamesRequest)(nil),         // 0: mafia.game.v1.ListGamesRequest
 	(*ListGamesResponse)(nil),        // 1: mafia.game.v1.ListGamesResponse
@@ -2127,11 +2981,27 @@ var file_mafia_game_v1_game_proto_goTypes = []any{
 	(*SavePlayerResponse)(nil),       // 22: mafia.game.v1.SavePlayerResponse
 	(*SaveClubRequest)(nil),          // 23: mafia.game.v1.SaveClubRequest
 	(*SaveClubResponse)(nil),         // 24: mafia.game.v1.SaveClubResponse
-	(*CreateEventRequest)(nil),       // 25: mafia.game.v1.CreateEventRequest
-	(*CreateEventResponse)(nil),      // 26: mafia.game.v1.CreateEventResponse
-	(*PublishRoundRequest)(nil),      // 27: mafia.game.v1.PublishRoundRequest
-	(*PublishRoundResponse)(nil),     // 28: mafia.game.v1.PublishRoundResponse
-	(*structpb.Struct)(nil),          // 29: google.protobuf.Struct
+	(*DeleteClubRequest)(nil),        // 25: mafia.game.v1.DeleteClubRequest
+	(*DeleteClubResponse)(nil),       // 26: mafia.game.v1.DeleteClubResponse
+	(*DeleteEventRequest)(nil),       // 27: mafia.game.v1.DeleteEventRequest
+	(*DeleteEventResponse)(nil),      // 28: mafia.game.v1.DeleteEventResponse
+	(*CreateEventRequest)(nil),       // 29: mafia.game.v1.CreateEventRequest
+	(*CreateEventResponse)(nil),      // 30: mafia.game.v1.CreateEventResponse
+	(*PublishRoundRequest)(nil),      // 31: mafia.game.v1.PublishRoundRequest
+	(*PublishRoundResponse)(nil),     // 32: mafia.game.v1.PublishRoundResponse
+	(*AuthenticateRequest)(nil),      // 33: mafia.game.v1.AuthenticateRequest
+	(*AuthenticateResponse)(nil),     // 34: mafia.game.v1.AuthenticateResponse
+	(*GetAccountRequest)(nil),        // 35: mafia.game.v1.GetAccountRequest
+	(*GetAccountResponse)(nil),       // 36: mafia.game.v1.GetAccountResponse
+	(*ManageAccessRequest)(nil),      // 37: mafia.game.v1.ManageAccessRequest
+	(*ManageAccessResponse)(nil),     // 38: mafia.game.v1.ManageAccessResponse
+	(*UploadImageRequest)(nil),       // 39: mafia.game.v1.UploadImageRequest
+	(*UploadImageResponse)(nil),      // 40: mafia.game.v1.UploadImageResponse
+	(*StudioRequest)(nil),            // 41: mafia.game.v1.StudioRequest
+	(*StudioResponse)(nil),           // 42: mafia.game.v1.StudioResponse
+	(*ReadBroadcastRequest)(nil),     // 43: mafia.game.v1.ReadBroadcastRequest
+	(*ReadBroadcastResponse)(nil),    // 44: mafia.game.v1.ReadBroadcastResponse
+	(*structpb.Struct)(nil),          // 45: google.protobuf.Struct
 }
 var file_mafia_game_v1_game_proto_depIdxs = []int32{
 	12, // 0: mafia.game.v1.ListGamesResponse.games:type_name -> mafia.game.v1.GameSummary
@@ -2139,7 +3009,7 @@ var file_mafia_game_v1_game_proto_depIdxs = []int32{
 	11, // 2: mafia.game.v1.GetGameResponse.game:type_name -> mafia.game.v1.Game
 	9,  // 3: mafia.game.v1.ApplyGameCommandRequest.command:type_name -> mafia.game.v1.GameCommand
 	11, // 4: mafia.game.v1.ApplyGameCommandResponse.game:type_name -> mafia.game.v1.Game
-	29, // 5: mafia.game.v1.Game.state:type_name -> google.protobuf.Struct
+	45, // 5: mafia.game.v1.Game.state:type_name -> google.protobuf.Struct
 	13, // 6: mafia.game.v1.GameSummary.players:type_name -> mafia.game.v1.PlayerResult
 	14, // 7: mafia.game.v1.PlayerResult.details:type_name -> mafia.game.v1.ScoreDetails
 	17, // 8: mafia.game.v1.GetDirectoryResponse.players:type_name -> mafia.game.v1.PlayerProfile
@@ -2147,31 +3017,53 @@ var file_mafia_game_v1_game_proto_depIdxs = []int32{
 	19, // 10: mafia.game.v1.GetDirectoryResponse.events:type_name -> mafia.game.v1.Event
 	20, // 11: mafia.game.v1.PlayerProfile.stats:type_name -> mafia.game.v1.Standing
 	20, // 12: mafia.game.v1.Event.standings:type_name -> mafia.game.v1.Standing
-	15, // 13: mafia.game.v1.GameService.GetDirectory:input_type -> mafia.game.v1.GetDirectoryRequest
-	21, // 14: mafia.game.v1.GameService.SavePlayer:input_type -> mafia.game.v1.SavePlayerRequest
-	23, // 15: mafia.game.v1.GameService.SaveClub:input_type -> mafia.game.v1.SaveClubRequest
-	25, // 16: mafia.game.v1.GameService.CreateEvent:input_type -> mafia.game.v1.CreateEventRequest
-	27, // 17: mafia.game.v1.GameService.PublishRound:input_type -> mafia.game.v1.PublishRoundRequest
-	0,  // 18: mafia.game.v1.GameService.ListGames:input_type -> mafia.game.v1.ListGamesRequest
-	2,  // 19: mafia.game.v1.GameService.CreateGame:input_type -> mafia.game.v1.CreateGameRequest
-	4,  // 20: mafia.game.v1.GameService.GetGame:input_type -> mafia.game.v1.GetGameRequest
-	6,  // 21: mafia.game.v1.GameService.DeleteGame:input_type -> mafia.game.v1.DeleteGameRequest
-	8,  // 22: mafia.game.v1.GameService.ApplyGameCommand:input_type -> mafia.game.v1.ApplyGameCommandRequest
-	16, // 23: mafia.game.v1.GameService.GetDirectory:output_type -> mafia.game.v1.GetDirectoryResponse
-	22, // 24: mafia.game.v1.GameService.SavePlayer:output_type -> mafia.game.v1.SavePlayerResponse
-	24, // 25: mafia.game.v1.GameService.SaveClub:output_type -> mafia.game.v1.SaveClubResponse
-	26, // 26: mafia.game.v1.GameService.CreateEvent:output_type -> mafia.game.v1.CreateEventResponse
-	28, // 27: mafia.game.v1.GameService.PublishRound:output_type -> mafia.game.v1.PublishRoundResponse
-	1,  // 28: mafia.game.v1.GameService.ListGames:output_type -> mafia.game.v1.ListGamesResponse
-	3,  // 29: mafia.game.v1.GameService.CreateGame:output_type -> mafia.game.v1.CreateGameResponse
-	5,  // 30: mafia.game.v1.GameService.GetGame:output_type -> mafia.game.v1.GetGameResponse
-	7,  // 31: mafia.game.v1.GameService.DeleteGame:output_type -> mafia.game.v1.DeleteGameResponse
-	10, // 32: mafia.game.v1.GameService.ApplyGameCommand:output_type -> mafia.game.v1.ApplyGameCommandResponse
-	23, // [23:33] is the sub-list for method output_type
-	13, // [13:23] is the sub-list for method input_type
-	13, // [13:13] is the sub-list for extension type_name
-	13, // [13:13] is the sub-list for extension extendee
-	0,  // [0:13] is the sub-list for field type_name
+	45, // 13: mafia.game.v1.AuthenticateResponse.data:type_name -> google.protobuf.Struct
+	45, // 14: mafia.game.v1.GetAccountResponse.data:type_name -> google.protobuf.Struct
+	45, // 15: mafia.game.v1.ManageAccessResponse.data:type_name -> google.protobuf.Struct
+	45, // 16: mafia.game.v1.UploadImageResponse.data:type_name -> google.protobuf.Struct
+	45, // 17: mafia.game.v1.StudioResponse.data:type_name -> google.protobuf.Struct
+	45, // 18: mafia.game.v1.ReadBroadcastResponse.data:type_name -> google.protobuf.Struct
+	33, // 19: mafia.game.v1.GameService.Authenticate:input_type -> mafia.game.v1.AuthenticateRequest
+	35, // 20: mafia.game.v1.GameService.GetAccount:input_type -> mafia.game.v1.GetAccountRequest
+	37, // 21: mafia.game.v1.GameService.ManageAccess:input_type -> mafia.game.v1.ManageAccessRequest
+	39, // 22: mafia.game.v1.GameService.UploadImage:input_type -> mafia.game.v1.UploadImageRequest
+	41, // 23: mafia.game.v1.GameService.Studio:input_type -> mafia.game.v1.StudioRequest
+	43, // 24: mafia.game.v1.GameService.ReadBroadcast:input_type -> mafia.game.v1.ReadBroadcastRequest
+	15, // 25: mafia.game.v1.GameService.GetDirectory:input_type -> mafia.game.v1.GetDirectoryRequest
+	21, // 26: mafia.game.v1.GameService.SavePlayer:input_type -> mafia.game.v1.SavePlayerRequest
+	23, // 27: mafia.game.v1.GameService.SaveClub:input_type -> mafia.game.v1.SaveClubRequest
+	25, // 28: mafia.game.v1.GameService.DeleteClub:input_type -> mafia.game.v1.DeleteClubRequest
+	27, // 29: mafia.game.v1.GameService.DeleteEvent:input_type -> mafia.game.v1.DeleteEventRequest
+	29, // 30: mafia.game.v1.GameService.CreateEvent:input_type -> mafia.game.v1.CreateEventRequest
+	31, // 31: mafia.game.v1.GameService.PublishRound:input_type -> mafia.game.v1.PublishRoundRequest
+	0,  // 32: mafia.game.v1.GameService.ListGames:input_type -> mafia.game.v1.ListGamesRequest
+	2,  // 33: mafia.game.v1.GameService.CreateGame:input_type -> mafia.game.v1.CreateGameRequest
+	4,  // 34: mafia.game.v1.GameService.GetGame:input_type -> mafia.game.v1.GetGameRequest
+	6,  // 35: mafia.game.v1.GameService.DeleteGame:input_type -> mafia.game.v1.DeleteGameRequest
+	8,  // 36: mafia.game.v1.GameService.ApplyGameCommand:input_type -> mafia.game.v1.ApplyGameCommandRequest
+	34, // 37: mafia.game.v1.GameService.Authenticate:output_type -> mafia.game.v1.AuthenticateResponse
+	36, // 38: mafia.game.v1.GameService.GetAccount:output_type -> mafia.game.v1.GetAccountResponse
+	38, // 39: mafia.game.v1.GameService.ManageAccess:output_type -> mafia.game.v1.ManageAccessResponse
+	40, // 40: mafia.game.v1.GameService.UploadImage:output_type -> mafia.game.v1.UploadImageResponse
+	42, // 41: mafia.game.v1.GameService.Studio:output_type -> mafia.game.v1.StudioResponse
+	44, // 42: mafia.game.v1.GameService.ReadBroadcast:output_type -> mafia.game.v1.ReadBroadcastResponse
+	16, // 43: mafia.game.v1.GameService.GetDirectory:output_type -> mafia.game.v1.GetDirectoryResponse
+	22, // 44: mafia.game.v1.GameService.SavePlayer:output_type -> mafia.game.v1.SavePlayerResponse
+	24, // 45: mafia.game.v1.GameService.SaveClub:output_type -> mafia.game.v1.SaveClubResponse
+	26, // 46: mafia.game.v1.GameService.DeleteClub:output_type -> mafia.game.v1.DeleteClubResponse
+	28, // 47: mafia.game.v1.GameService.DeleteEvent:output_type -> mafia.game.v1.DeleteEventResponse
+	30, // 48: mafia.game.v1.GameService.CreateEvent:output_type -> mafia.game.v1.CreateEventResponse
+	32, // 49: mafia.game.v1.GameService.PublishRound:output_type -> mafia.game.v1.PublishRoundResponse
+	1,  // 50: mafia.game.v1.GameService.ListGames:output_type -> mafia.game.v1.ListGamesResponse
+	3,  // 51: mafia.game.v1.GameService.CreateGame:output_type -> mafia.game.v1.CreateGameResponse
+	5,  // 52: mafia.game.v1.GameService.GetGame:output_type -> mafia.game.v1.GetGameResponse
+	7,  // 53: mafia.game.v1.GameService.DeleteGame:output_type -> mafia.game.v1.DeleteGameResponse
+	10, // 54: mafia.game.v1.GameService.ApplyGameCommand:output_type -> mafia.game.v1.ApplyGameCommandResponse
+	37, // [37:55] is the sub-list for method output_type
+	19, // [19:37] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_mafia_game_v1_game_proto_init() }
@@ -2186,7 +3078,7 @@ func file_mafia_game_v1_game_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_mafia_game_v1_game_proto_rawDesc), len(file_mafia_game_v1_game_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   29,
+			NumMessages:   45,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

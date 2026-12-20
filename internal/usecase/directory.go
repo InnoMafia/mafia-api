@@ -19,7 +19,7 @@ var (
 	aliasPattern = regexp.MustCompile("^[a-z0-9_]{3,24}$")
 )
 
-type Club struct{ ID, Alias, Name, City, Description string }
+type Club struct{ ID, Alias, Name, City, Description, OwnerID string }
 type Profile struct {
 	ID, Alias, Name, City, ClubID string
 	Stats                         Standing

@@ -31,7 +31,7 @@ func TestCreateGameRequiresJudgeInClub(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			repo := &createGameRepository{}
-			game, err := NewGames(repo).Create(t.Context(), GameActor{Memberships: test.memberships}, "club", true, false)
+			game, err := NewGames(repo).CreateInEvent(t.Context(), GameActor{Memberships: test.memberships}, "club", true, false, "rating")
 			if !test.allowed {
 				if !errors.Is(err, ErrGameForbidden) || repo.club != "" {
 					t.Fatalf("unexpected result: %v, club=%q", err, repo.club)

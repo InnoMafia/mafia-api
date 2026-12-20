@@ -41,13 +41,21 @@ func TestDirectoryPostgres(t *testing.T) {
 	must(err)
 	defer pool.Exec(ctx, "DROP SCHEMA "+schema+" CASCADE")
 	must(db.EnsureGamesSchema(ctx))
-	must(db.EnsureWorkspace(ctx, "one"))
-	must(db.EnsureWorkspace(ctx, "two"))
 	g := usecase.NewGames(db)
 	actor := usecase.GameActor{Memberships: map[string][]string{"one": {"judge"}, "two": {"judge"}}}
+	empty, err := g.Directory(ctx, actor, "one")
+	must(err)
+	if len(empty.Clubs)+len(empty.Players)+len(empty.Events) != 0 {
+		t.Fatal("fresh workspace must be empty")
+	}
 	_, err = g.SaveClub(ctx, actor, "one", usecase.Club{Alias: "test", Name: "Club"})
 	must(err)
-	_, err = g.SavePlayer(ctx, actor, "one", usecase.Profile{Alias: "Test", Name: "Player", ClubID: "one"})
+	initial, err := g.Directory(ctx, actor, "one")
+	must(err)
+	clubID := initial.Clubs[0].ID
+	rating, err := g.CreateEvent(ctx, actor, "one", usecase.Event{ClubID: clubID, Name: "Rating", Kind: "ratings", Method: "sum"})
+	must(err)
+	_, err = g.SavePlayer(ctx, actor, "one", usecase.Profile{Alias: "Test", Name: "Player", ClubID: clubID})
 	must(err)
 	_, err = g.SavePlayer(ctx, actor, "one", usecase.Profile{Alias: "@TEST", Name: "Player"})
 	if !errors.Is(err, usecase.ErrAlias) {
@@ -62,13 +70,29 @@ func TestDirectoryPostgres(t *testing.T) {
 	if _, err := g.CreateInEvent(ctx, actor, "two", false, false, d.Events[0].ID); !errors.Is(err, usecase.ErrEntry) {
 		t.Fatal("foreign event accepted")
 	}
-	game, err := g.Create(ctx, actor, "one", false, false)
+	if _, err = g.CreateInEvent(ctx, actor, "one", false, false, ""); !errors.Is(err, usecase.ErrEntry) {
+		t.Fatal("accepted game without event")
+	}
+	game, err := g.CreateInEvent(ctx, actor, "one", false, false, rating)
 	must(err)
 	seat := 1
 	game, err = g.Apply(ctx, actor, "one", game.ID, game.Revision, judge.Command{Type: "rename", ID: &seat, ProfileID: pid, Name: "fake"})
 	must(err)
 	if game.State.Players[0].Name != "Player" {
 		t.Fatal("untrusted display name stored")
+	}
+	must(db.EnsureGamesSchema(ctx))
+	afterRestart, err := g.Directory(ctx, actor, "one")
+	must(err)
+	if len(afterRestart.Clubs) != 1 || len(afterRestart.Events) != 1 {
+		t.Fatal("restart seeded extra data")
+	}
+	second, err := g.CreateInEvent(ctx, actor, "one", false, false, rating)
+	must(err)
+	second, err = g.Apply(ctx, actor, "one", second.ID, second.Revision, judge.Command{Type: "copySeating"})
+	must(err)
+	if second.State.Players[0].ProfileID != pid {
+		t.Fatal("did not copy profile")
 	}
 	winner := "civilian"
 	_, err = g.Apply(ctx, actor, "one", game.ID, game.Revision, judge.Command{Type: "outcome", TextValue: &winner})

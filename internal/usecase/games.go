@@ -29,24 +29,26 @@ type GameRecord struct {
 	State    judge.State
 }
 
+type PreviousSeating func() ([]judge.Player, error)
+
 type GameRepository interface {
 	CreateGame(context.Context, string, judge.State) (GameRecord, error)
 	ListGames(context.Context, string) ([]GameRecord, error)
 	GetGame(context.Context, string, string) (GameRecord, error)
 	DeleteGame(context.Context, string, string) error
-	UpdateGame(context.Context, string, string, int, func(*judge.State) error) (GameRecord, error)
+	UpdateGame(context.Context, string, string, int, func(*judge.State, PreviousSeating) error) (GameRecord, error)
 }
 
 type Games struct{ repo GameRepository }
 
 func NewGames(repo GameRepository) *Games { return &Games{repo: repo} }
 
-func (g *Games) Create(ctx context.Context, actor GameActor, club string, hideRoles, namedVoting bool) (GameRecord, error) {
-	return g.CreateInEvent(ctx, actor, club, hideRoles, namedVoting, "")
-}
 func (g *Games) CreateInEvent(ctx context.Context, actor GameActor, club string, hideRoles, namedVoting bool, eventID string) (GameRecord, error) {
 	if !actor.canJudge(club) {
 		return GameRecord{}, ErrGameForbidden
+	}
+	if eventID == "" {
+		return GameRecord{}, ErrEntry
 	}
 	state := judge.NewState()
 	state.EventID = eventID
@@ -93,7 +95,14 @@ func (g *Games) Apply(ctx context.Context, actor GameActor, club, id string, rev
 		}
 		command.Name, command.Alias = p.Name, p.Alias
 	}
-	return g.repo.UpdateGame(ctx, club, id, revision, func(state *judge.State) error {
+	return g.repo.UpdateGame(ctx, club, id, revision, func(state *judge.State, previous PreviousSeating) error {
+		if command.Type == "copySeating" {
+			players, err := previous()
+			if err != nil {
+				return err
+			}
+			return state.CopySeating(players, command.Confirmed)
+		}
 		return state.Apply(command)
 	})
 }

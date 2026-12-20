@@ -13,18 +13,23 @@ import (
 )
 
 type Service struct {
+	access *usecase.Access
 	gamev1.UnimplementedGameServiceServer
 	games *usecase.Games
 	actor usecase.GameActor
 	club  string
 }
 
-func New(games *usecase.Games, actor usecase.GameActor, club string) *Service {
-	return &Service{games: games, actor: actor, club: club}
+func New(games *usecase.Games, actor usecase.GameActor, club string, access *usecase.Access) *Service {
+	return &Service{access: access, games: games, actor: actor, club: club}
 }
 
 func apiError(err error) error {
 	switch {
+	case errors.Is(err, usecase.ErrLogin):
+		return status.Error(codes.Unauthenticated, err.Error())
+	case errors.Is(err, usecase.ErrAttempts):
+		return status.Error(codes.ResourceExhausted, err.Error())
 	case errors.Is(err, usecase.ErrAlias), errors.Is(err, usecase.ErrRound):
 		return status.Error(codes.AlreadyExists, err.Error())
 	case errors.Is(err, usecase.ErrEntry):
@@ -37,7 +42,7 @@ func apiError(err error) error {
 		return status.Error(codes.Aborted, err.Error())
 	case errors.Is(err, judge.ErrConfirmation):
 		return status.Error(codes.FailedPrecondition, err.Error())
-	case errors.Is(err, judge.ErrInvalidCommand):
+	case errors.Is(err, judge.ErrNoSeating), errors.Is(err, judge.ErrDifferentRoster), errors.Is(err, judge.ErrSeatingStarted), errors.Is(err, judge.ErrInvalidCommand):
 		return status.Error(codes.InvalidArgument, err.Error())
 	default:
 		return status.Error(codes.Internal, "could not complete game request")

@@ -8,6 +8,39 @@ import "google/protobuf/struct.proto";
 option go_package = "github.com/InnoMafia/mafia-api/gen/go/mafia/game/v1;gamev1";
 
 service GameService {
+  rpc Authenticate(AuthenticateRequest) returns (AuthenticateResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/auth"
+      body: "*"
+    };
+  }
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse) {
+    option (google.api.http) = {get: "/api/v1/account"};
+  }
+  rpc ManageAccess(ManageAccessRequest) returns (ManageAccessResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/access"
+      body: "*"
+    };
+  }
+  rpc UploadImage(UploadImageRequest) returns (UploadImageResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/images"
+      body: "*"
+    };
+  }
+  rpc Studio(StudioRequest) returns (StudioResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/studio"
+      body: "*"
+    };
+  }
+  rpc ReadBroadcast(ReadBroadcastRequest) returns (ReadBroadcastResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/broadcast"
+      body: "*"
+    };
+  }
   rpc GetDirectory(GetDirectoryRequest) returns (GetDirectoryResponse) {
     option (google.api.http) = {get: "/api/v1/directory"};
   }
@@ -22,6 +55,12 @@ service GameService {
       post: "/api/v1/clubs"
       body: "*"
     };
+  }
+  rpc DeleteClub(DeleteClubRequest) returns (DeleteClubResponse) {
+    option (google.api.http) = {delete: "/api/v1/clubs/{id}"};
+  }
+  rpc DeleteEvent(DeleteEventRequest) returns (DeleteEventResponse) {
+    option (google.api.http) = {delete: "/api/v1/events/{id}"};
   }
   rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse) {
     option (google.api.http) = {
@@ -186,6 +225,7 @@ message ClubProfile {
   string name = 3;
   string city = 4;
   string description = 5;
+  string owner_id = 6;
 }
 
 message Event {
@@ -235,6 +275,18 @@ message SaveClubResponse {
   string alias = 1;
 }
 
+message DeleteClubRequest {
+  string id = 1;
+}
+
+message DeleteClubResponse {}
+
+message DeleteEventRequest {
+  string id = 1;
+}
+
+message DeleteEventResponse {}
+
 message CreateEventRequest {
   string club_id = 1;
   string kind = 2;
@@ -254,3 +306,51 @@ message PublishRoundRequest {
 }
 
 message PublishRoundResponse {}
+message AuthenticateRequest {
+  string action = 1;
+  string alias = 2;
+  string password = 3;
+  string name = 4;
+  string setup = 5;
+  string email = 6;
+}
+message AuthenticateResponse {
+  google.protobuf.Struct data = 1;
+}
+message GetAccountRequest {}
+message GetAccountResponse {
+  google.protobuf.Struct data = 1;
+}
+message ManageAccessRequest {
+  string action = 1;
+  string scope = 2;
+  string target = 3;
+  string player_id = 4;
+  string role = 5;
+}
+message ManageAccessResponse {
+  google.protobuf.Struct data = 1;
+}
+message UploadImageRequest {
+  string scope = 1;
+  string target = 2;
+  bytes image = 3;
+}
+message UploadImageResponse {
+  google.protobuf.Struct data = 1;
+}
+message StudioRequest {
+  string event_id = 1;
+  string action = 2;
+  string game_id = 3;
+  string scene = 4;
+}
+message StudioResponse {
+  google.protobuf.Struct data = 1;
+}
+message ReadBroadcastRequest {
+  string token = 1;
+}
+message ReadBroadcastResponse {
+  google.protobuf.Struct data = 1;
+}
