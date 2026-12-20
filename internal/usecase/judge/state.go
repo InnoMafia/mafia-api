@@ -9,6 +9,8 @@ import (
 const seats = 10
 
 type Player struct {
+	ProfileID       string    `json:"profileId,omitempty"`
+	Alias           string    `json:"alias,omitempty"`
 	Seat            int       `json:"seat"`
 	Name            string    `json:"name"`
 	Role            string    `json:"role"`
@@ -69,6 +71,9 @@ type Review struct {
 }
 
 type State struct {
+	EventID         string   `json:"eventId,omitempty"`
+	Round           int      `json:"round,omitempty"`
+	Table           int      `json:"table,omitempty"`
 	Players         []Player `json:"players"`
 	Days            []Day    `json:"days"`
 	Nights          []Night  `json:"nights"`
@@ -193,18 +198,27 @@ func isBlack(role string) bool {
 	return role == "mafia" || role == "don"
 }
 
-func (s *State) TotalPoints(player Player) float64 {
-	points := player.Bonus - player.Penalty - technicalPoints(player)
+type Score struct {
+	Victory, BestMove, Bonus, Penalty, Technical float64
+}
+
+func (score Score) Total() float64 {
+	points := score.Bonus - score.Penalty - score.Technical + score.Victory + score.BestMove
+	return math.Round(points*100) / 100
+}
+
+func (s *State) Score(player Player) Score {
+	score := Score{Bonus: player.Bonus, Penalty: player.Penalty, Technical: technicalPoints(player)}
 	if s.Outcome != nil {
 		switch *s.Outcome {
 		case "mafia":
 			if isBlack(player.Role) {
-				points++
+				score.Victory = 1
 			}
 		case "civilian":
 			// Older games stored the default civilian role as "unassigned".
 			if player.Role == "civilian" || player.Role == "unassigned" || player.Role == "sheriff" {
-				points++
+				score.Victory = 1
 			}
 		}
 	}
@@ -216,8 +230,8 @@ func (s *State) TotalPoints(player Player) float64 {
 		}
 	}
 	bestMovePoints := [...]float64{0, 0.1, 0.3, 0.6}
-	points += bestMovePoints[min(hits, len(bestMovePoints)-1)]
-	return math.Round(points*100) / 100
+	score.BestMove = bestMovePoints[min(hits, len(bestMovePoints)-1)]
+	return score
 }
 
 func (s *State) check(field string, id *int) string {

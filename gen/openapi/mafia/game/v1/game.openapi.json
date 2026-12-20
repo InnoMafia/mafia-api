@@ -5,6 +5,270 @@
     "version": "1.0.0"
   },
   "paths": {
+    "/api/v1/directory": {
+      "get": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_GetDirectory",
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.GetDirectoryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/players": {
+      "post": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_SavePlayer",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alias": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "clubId": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.SavePlayerResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clubs": {
+      "post": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_SaveClub",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "alias": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": "string"
+                  },
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.SaveClubResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "post": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_CreateEvent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "clubId": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "minimum": {
+                    "type": "integer",
+                    "format": "int32"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.CreateEventResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{event_id}/rounds": {
+      "post": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_PublishRound",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "playerIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "round": {
+                    "type": "integer",
+                    "format": "int32"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.PublishRoundResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/games": {
       "get": {
         "tags": [
@@ -45,6 +309,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "eventId": {
+                    "type": "string"
+                  },
                   "hideRoles": {
                     "type": "boolean"
                   },
@@ -259,6 +526,34 @@
           }
         }
       },
+      "mafia.game.v1.ClubProfile": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "mafia.game.v1.CreateEventResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        }
+      },
       "mafia.game.v1.CreateGameResponse": {
         "type": "object",
         "properties": {
@@ -269,6 +564,46 @@
       },
       "mafia.game.v1.DeleteGameResponse": {
         "type": "object"
+      },
+      "mafia.game.v1.Event": {
+        "type": "object",
+        "properties": {
+          "clubId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "minimum": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "roster": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "standings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/mafia.game.v1.Standing"
+            }
+          }
+        }
       },
       "mafia.game.v1.Game": {
         "type": "object",
@@ -337,6 +672,9 @@
               "format": "int32"
             }
           },
+          "playerId": {
+            "type": "string"
+          },
           "role": {
             "type": "string"
           },
@@ -361,6 +699,9 @@
       "mafia.game.v1.GameSummary": {
         "type": "object",
         "properties": {
+          "eventId": {
+            "type": "string"
+          },
           "id": {
             "type": "string"
           },
@@ -377,6 +718,37 @@
             "description": "Results are included only after an outcome is set.",
             "items": {
               "$ref": "#/components/schemas/mafia.game.v1.PlayerResult"
+            }
+          },
+          "round": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "table": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "mafia.game.v1.GetDirectoryResponse": {
+        "type": "object",
+        "properties": {
+          "clubs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/mafia.game.v1.ClubProfile"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/mafia.game.v1.Event"
+            }
+          },
+          "players": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/mafia.game.v1.PlayerProfile"
             }
           }
         }
@@ -400,12 +772,41 @@
           }
         }
       },
+      "mafia.game.v1.PlayerProfile": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "clubId": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "stats": {
+            "$ref": "#/components/schemas/mafia.game.v1.Standing"
+          }
+        }
+      },
       "mafia.game.v1.PlayerResult": {
         "type": "object",
         "properties": {
+          "alias": {
+            "type": "string"
+          },
           "bonus": {
             "type": "number",
             "format": "double"
+          },
+          "details": {
+            "$ref": "#/components/schemas/mafia.game.v1.ScoreDetails"
           },
           "name": {
             "type": "string"
@@ -414,6 +815,9 @@
             "type": "integer",
             "format": "int32"
           },
+          "playerId": {
+            "type": "string"
+          },
           "role": {
             "type": "string"
           },
@@ -421,6 +825,83 @@
             "type": "number",
             "format": "double",
             "description": "Victory and best move points plus the judge's bonus, less penalties."
+          }
+        }
+      },
+      "mafia.game.v1.PublishRoundResponse": {
+        "type": "object"
+      },
+      "mafia.game.v1.SaveClubResponse": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string"
+          }
+        }
+      },
+      "mafia.game.v1.SavePlayerResponse": {
+        "type": "object",
+        "properties": {
+          "alias": {
+            "type": "string"
+          }
+        }
+      },
+      "mafia.game.v1.ScoreDetails": {
+        "type": "object",
+        "description": "Other components of total_points besides PlayerResult.bonus.\nPenalties are positive magnitudes, subtracted from the score.",
+        "properties": {
+          "bestMove": {
+            "type": "number",
+            "format": "double"
+          },
+          "penalty": {
+            "type": "number",
+            "format": "double"
+          },
+          "technical": {
+            "type": "number",
+            "format": "double"
+          },
+          "victory": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "mafia.game.v1.Standing": {
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "games": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "playerId": {
+            "type": "string"
+          },
+          "points": {
+            "type": "number",
+            "format": "double"
+          },
+          "rank": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rate": {
+            "type": "number",
+            "format": "double"
+          },
+          "score": {
+            "type": "number",
+            "format": "double"
+          },
+          "wins": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       }

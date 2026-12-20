@@ -8,6 +8,33 @@ import "google/protobuf/struct.proto";
 option go_package = "github.com/InnoMafia/mafia-api/gen/go/mafia/game/v1;gamev1";
 
 service GameService {
+  rpc GetDirectory(GetDirectoryRequest) returns (GetDirectoryResponse) {
+    option (google.api.http) = {get: "/api/v1/directory"};
+  }
+  rpc SavePlayer(SavePlayerRequest) returns (SavePlayerResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/players"
+      body: "*"
+    };
+  }
+  rpc SaveClub(SaveClubRequest) returns (SaveClubResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/clubs"
+      body: "*"
+    };
+  }
+  rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/events"
+      body: "*"
+    };
+  }
+  rpc PublishRound(PublishRoundRequest) returns (PublishRoundResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/events/{event_id}/rounds"
+      body: "*"
+    };
+  }
   rpc ListGames(ListGamesRequest) returns (ListGamesResponse) {
     option (google.api.http) = {get: "/api/v1/games"};
   }
@@ -40,6 +67,7 @@ message ListGamesResponse {
 message CreateGameRequest {
   bool hide_roles = 1;
   bool named_voting = 2;
+  string event_id = 3;
 }
 
 message CreateGameResponse {
@@ -87,6 +115,7 @@ message GameCommand {
   optional double number_value = 16;
   optional bool bool_value = 17;
   optional string text_value = 18;
+  string player_id = 19;
 }
 
 message ApplyGameCommandResponse {
@@ -108,6 +137,9 @@ message GameSummary {
   string outcome = 3;
   // Results are included only after an outcome is set.
   repeated PlayerResult players = 4;
+  string event_id = 5;
+  int32 round = 6;
+  int32 table = 7;
 }
 
 message PlayerResult {
@@ -117,4 +149,108 @@ message PlayerResult {
   double bonus = 4;
   // Victory and best move points plus the judge's bonus, less penalties.
   double total_points = 5;
+  ScoreDetails details = 6;
+  string player_id = 7;
+  string alias = 8;
 }
+
+// Other components of total_points besides PlayerResult.bonus.
+// Penalties are positive magnitudes, subtracted from the score.
+message ScoreDetails {
+  double victory = 1;
+  double best_move = 2;
+  double penalty = 3;
+  double technical = 4;
+}
+
+message GetDirectoryRequest {}
+
+message GetDirectoryResponse {
+  repeated PlayerProfile players = 1;
+  repeated ClubProfile clubs = 2;
+  repeated Event events = 3;
+}
+
+message PlayerProfile {
+  string id = 1;
+  string alias = 2;
+  string name = 3;
+  string city = 4;
+  string club_id = 5;
+  Standing stats = 6;
+}
+
+message ClubProfile {
+  string id = 1;
+  string alias = 2;
+  string name = 3;
+  string city = 4;
+  string description = 5;
+}
+
+message Event {
+  string id = 1;
+  string club_id = 2;
+  string kind = 3;
+  string name = 4;
+  string method = 5;
+  int32 minimum = 6;
+  int32 rounds = 7;
+  repeated Standing standings = 8;
+  repeated string roster = 9;
+}
+
+message Standing {
+  string player_id = 1;
+  int32 games = 2;
+  int32 wins = 3;
+  double points = 4;
+  double rate = 5;
+  double average = 6;
+  double score = 7;
+  int32 rank = 8;
+}
+
+message SavePlayerRequest {
+  string id = 1;
+  string alias = 2;
+  string name = 3;
+  string city = 4;
+  string club_id = 5;
+}
+
+message SavePlayerResponse {
+  string alias = 1;
+}
+
+message SaveClubRequest {
+  string id = 1;
+  string alias = 2;
+  string name = 3;
+  string city = 4;
+  string description = 5;
+}
+
+message SaveClubResponse {
+  string alias = 1;
+}
+
+message CreateEventRequest {
+  string club_id = 1;
+  string kind = 2;
+  string name = 3;
+  string method = 4;
+  int32 minimum = 5;
+}
+
+message CreateEventResponse {
+  string id = 1;
+}
+
+message PublishRoundRequest {
+  string event_id = 1;
+  repeated string player_ids = 2;
+  int32 round = 3;
+}
+
+message PublishRoundResponse {}

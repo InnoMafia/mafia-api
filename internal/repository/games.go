@@ -27,7 +27,7 @@ type gameScanner interface{ Scan(...any) error }
 func scanGame(row gameScanner) (usecase.GameRecord, error) {
 	var game usecase.GameRecord
 	var state []byte
-	err := row.Scan(&game.ID, &game.Number, &game.Revision, &state)
+	err := row.Scan(&game.ID, &game.Number, &game.Revision, &state, &game.State.EventID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return game, usecase.ErrGameNotFound
 	}
@@ -41,33 +41,40 @@ func scanGame(row gameScanner) (usecase.GameRecord, error) {
 }
 
 func (d *Database) CreateGame(ctx context.Context, club string, state judge.State) (usecase.GameRecord, error) {
-	encoded, err := json.Marshal(state)
-	if err != nil {
-		return usecase.GameRecord{}, err
-	}
 	tx, err := d.pool.Begin(ctx)
 	if err != nil {
 		return usecase.GameRecord{}, err
 	}
 	defer tx.Rollback(ctx)
-	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1, 0))`, club); err != nil {
-		return usecase.GameRecord{}, err
+	err = tx.QueryRow(ctx, `SELECT id FROM events WHERE workspace=$1 AND kind='ratings' AND (id=$2 OR ($2='' AND is_default)) FOR UPDATE`, club, state.EventID).Scan(&state.EventID)
+	if err != nil {
+		return usecase.GameRecord{}, directoryError(err)
 	}
-	game, err := scanGame(tx.QueryRow(ctx, `
-		INSERT INTO games (id, club_id, number, state)
-		SELECT $1, $2, COALESCE(MAX(number), 0) + 1, $3::jsonb FROM games WHERE club_id = $2
-		RETURNING id, number, revision, state`, strings.ToLower(rand.Text()), club, string(encoded)))
+	game, err := insertGame(ctx, tx, club, state)
 	if err != nil {
 		return usecase.GameRecord{}, err
 	}
-	if err := tx.Commit(ctx); err != nil {
+	return game, tx.Commit(ctx)
+}
+
+func insertGame(ctx context.Context, tx pgx.Tx, club string, state judge.State) (usecase.GameRecord, error) {
+	encoded, err := json.Marshal(state)
+	if err != nil {
 		return usecase.GameRecord{}, err
 	}
+	game, err := scanGame(tx.QueryRow(ctx, `
+		INSERT INTO games (id, club_id, event_id, number, state)
+		SELECT $1, $2, $4, COALESCE(MAX(number), 0) + 1, $3::jsonb FROM games WHERE event_id = $4
+		RETURNING id, number, revision, state, event_id`, strings.ToLower(rand.Text()), club, string(encoded), state.EventID))
+	if err != nil {
+		return usecase.GameRecord{}, err
+	}
+
 	return game, nil
 }
 
 func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRecord, error) {
-	rows, err := d.pool.Query(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND deleted_at IS NULL ORDER BY number DESC`, club)
+	rows, err := d.pool.Query(ctx, `SELECT id, number, revision, state, event_id FROM games WHERE club_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC, number DESC`, club)
 	if err != nil {
 		return nil, err
 	}
@@ -84,13 +91,13 @@ func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRe
 }
 
 func (d *Database) GetGame(ctx context.Context, club, id string) (usecase.GameRecord, error) {
-	return scanGame(d.pool.QueryRow(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL`, club, id))
+	return scanGame(d.pool.QueryRow(ctx, `SELECT id, number, revision, state, event_id FROM games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL`, club, id))
 }
 
 func (d *Database) DeleteGame(ctx context.Context, club, id string) error {
 	result, err := d.pool.Exec(ctx, `
 		UPDATE games SET deleted_at = CURRENT_TIMESTAMP
-		WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL`, club, id)
+		WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL AND coalesce(state->>'round','0')='0'`, club, id)
 	if err != nil {
 		return err
 	}
@@ -106,7 +113,7 @@ func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int
 		return usecase.GameRecord{}, err
 	}
 	defer tx.Rollback(ctx)
-	game, err := scanGame(tx.QueryRow(ctx, `SELECT id, number, revision, state FROM games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE`, club, id))
+	game, err := scanGame(tx.QueryRow(ctx, `SELECT id, number, revision, state, event_id FROM games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE`, club, id))
 	if err != nil {
 		return game, err
 	}

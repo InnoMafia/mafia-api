@@ -33,9 +33,25 @@ func TestTotalPoints(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			state.Outcome = &test.outcome
-			if got := state.TotalPoints(test.player); got != test.want {
+			if got := state.Score(test.player).Total(); got != test.want {
 				t.Errorf("TotalPoints() = %v, want %v", got, test.want)
 			}
 		})
+	}
+}
+
+func TestScoreDetails(t *testing.T) {
+	state := NewState()
+	outcome := "civilian"
+	state.Outcome = &outcome
+	state.Players[0].Role = "don"
+	state.Players[1].Role = "mafia"
+	player := Player{
+		Role: "sheriff", BestMove: []int{1, 2, 3}, Bonus: 0.4,
+		Penalty: 0.2, TechFouls: []float64{0.3, 0.6},
+	}
+	want := Score{Victory: 1, BestMove: 0.3, Bonus: 0.4, Penalty: 0.2, Technical: 1.5}
+	if got := state.Score(player); got != want || got.Total() != 0 {
+		t.Fatalf("score = %+v (total %v), want %+v (total 0)", got, got.Total(), want)
 	}
 }

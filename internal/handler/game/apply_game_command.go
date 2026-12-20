@@ -17,7 +17,7 @@ func (s *Service) ApplyGameCommand(ctx context.Context, request *gamev1.ApplyGam
 		picks[i] = int(pick)
 	}
 	command := judge.Command{
-		Type: payload.GetType(), ID: toInt(payload.Id), Name: payload.GetName(), Role: payload.GetRole(),
+		Type: payload.GetType(), ProfileID: payload.GetPlayerId(), ID: toInt(payload.Id), Name: payload.GetName(), Role: payload.GetRole(),
 		Delta: int(payload.GetDelta()), Field: payload.GetField(), Picks: picks, SpeechID: payload.GetSpeechId(),
 		Index: int(payload.GetIndex()), Voter: toInt(payload.Voter), Round: payload.GetRound(),
 		Confirmed: payload.GetConfirmed(), Eliminate: payload.GetEliminate(), Key: payload.GetKey(), Notes: payload.GetNotes(),
