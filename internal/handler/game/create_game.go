@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Service) CreateGame(ctx context.Context, request *gamev1.CreateGameRequest) (*gamev1.CreateGameResponse, error) {
-	record, err := s.games.Create(ctx, s.actor, s.club, request.GetHideRoles(), request.GetNamedVoting())
+	record, err := s.games.CreateInEvent(ctx, s.actor, s.club, request.GetHideRoles(), request.GetNamedVoting(), request.GetEventId())
 	if err != nil {
 		return nil, apiError(err)
 	}

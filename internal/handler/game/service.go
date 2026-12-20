@@ -25,6 +25,10 @@ func New(games *usecase.Games, actor usecase.GameActor, club string) *Service {
 
 func apiError(err error) error {
 	switch {
+	case errors.Is(err, usecase.ErrAlias), errors.Is(err, usecase.ErrRound):
+		return status.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, usecase.ErrEntry):
+		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, usecase.ErrGameForbidden):
 		return status.Error(codes.PermissionDenied, err.Error())
 	case errors.Is(err, usecase.ErrGameNotFound):

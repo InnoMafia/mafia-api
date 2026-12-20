@@ -42,10 +42,14 @@ type Games struct{ repo GameRepository }
 func NewGames(repo GameRepository) *Games { return &Games{repo: repo} }
 
 func (g *Games) Create(ctx context.Context, actor GameActor, club string, hideRoles, namedVoting bool) (GameRecord, error) {
+	return g.CreateInEvent(ctx, actor, club, hideRoles, namedVoting, "")
+}
+func (g *Games) CreateInEvent(ctx context.Context, actor GameActor, club string, hideRoles, namedVoting bool, eventID string) (GameRecord, error) {
 	if !actor.canJudge(club) {
 		return GameRecord{}, ErrGameForbidden
 	}
 	state := judge.NewState()
+	state.EventID = eventID
 	state.HideRoles, state.NamedVoting = hideRoles, namedVoting
 	return g.repo.CreateGame(ctx, club, state)
 }
@@ -77,6 +81,17 @@ func (g *Games) Apply(ctx context.Context, actor GameActor, club, id string, rev
 	}
 	if revision < 1 {
 		return GameRecord{}, judge.ErrInvalidCommand
+	}
+	if command.Type == "rename" && command.ProfileID != "" {
+		r, err := g.directoryRepo(actor, club)
+		if err != nil {
+			return GameRecord{}, err
+		}
+		p, err := r.FindPlayer(ctx, club, command.ProfileID)
+		if err != nil {
+			return GameRecord{}, err
+		}
+		command.Name, command.Alias = p.Name, p.Alias
 	}
 	return g.repo.UpdateGame(ctx, club, id, revision, func(state *judge.State) error {
 		return state.Apply(command)

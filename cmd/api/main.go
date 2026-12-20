@@ -47,6 +47,9 @@ func run(ctx context.Context, logger *slog.Logger) error {
 
 	getServiceStatus := usecase.NewGetServiceStatus(database)
 	club := os.Getenv("MAFIA_LOCAL_JUDGE_CLUB")
+	if err := database.EnsureWorkspace(ctx, club); err != nil {
+		return fmt.Errorf("initialize club: %w", err)
+	}
 	actor := usecase.GameActor{}
 	if club != "" {
 		// Only the explicitly enabled loopback development stand provisions a judge here.

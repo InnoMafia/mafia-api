@@ -13,6 +13,8 @@ var ErrInvalidCommand = errors.New("invalid game command")
 var ErrConfirmation = errors.New("game command requires confirmation")
 
 type Command struct {
+	ProfileID   string
+	Alias       string
 	Type        string
 	ID          *int
 	Name        string
@@ -38,6 +40,9 @@ func (s *State) Apply(command Command) error {
 		return ErrInvalidCommand
 	}
 	var err error
+	if s.Round > 0 && (command.Type == "rename" || command.Type == "shuffleSeating") {
+		return ErrInvalidCommand
+	}
 	switch command.Type {
 	case "rename", "role", "toggleRemoval", "foul", "techFoul", "undoTechFoul", "score", "bestMove":
 		err = s.applyPlayer(command)
@@ -128,7 +133,14 @@ func (s *State) applyPlayer(command Command) error {
 		if utf8.RuneCountInString(command.Name) > 256 {
 			return ErrInvalidCommand
 		}
-		p.Name = command.Name
+		if command.ProfileID != "" {
+			for _, other := range s.Players {
+				if other.Seat != p.Seat && other.ProfileID == command.ProfileID {
+					return ErrInvalidCommand
+				}
+			}
+		}
+		p.Name, p.ProfileID, p.Alias = command.Name, command.ProfileID, command.Alias
 	case "role":
 		if !slices.Contains([]string{"unassigned", "civilian", "sheriff", "mafia", "don"}, command.Role) {
 			return ErrInvalidCommand

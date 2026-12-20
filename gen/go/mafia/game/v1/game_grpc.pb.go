@@ -19,6 +19,11 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	GameService_GetDirectory_FullMethodName     = "/mafia.game.v1.GameService/GetDirectory"
+	GameService_SavePlayer_FullMethodName       = "/mafia.game.v1.GameService/SavePlayer"
+	GameService_SaveClub_FullMethodName         = "/mafia.game.v1.GameService/SaveClub"
+	GameService_CreateEvent_FullMethodName      = "/mafia.game.v1.GameService/CreateEvent"
+	GameService_PublishRound_FullMethodName     = "/mafia.game.v1.GameService/PublishRound"
 	GameService_ListGames_FullMethodName        = "/mafia.game.v1.GameService/ListGames"
 	GameService_CreateGame_FullMethodName       = "/mafia.game.v1.GameService/CreateGame"
 	GameService_GetGame_FullMethodName          = "/mafia.game.v1.GameService/GetGame"
@@ -30,6 +35,11 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type GameServiceClient interface {
+	GetDirectory(ctx context.Context, in *GetDirectoryRequest, opts ...grpc.CallOption) (*GetDirectoryResponse, error)
+	SavePlayer(ctx context.Context, in *SavePlayerRequest, opts ...grpc.CallOption) (*SavePlayerResponse, error)
+	SaveClub(ctx context.Context, in *SaveClubRequest, opts ...grpc.CallOption) (*SaveClubResponse, error)
+	CreateEvent(ctx context.Context, in *CreateEventRequest, opts ...grpc.CallOption) (*CreateEventResponse, error)
+	PublishRound(ctx context.Context, in *PublishRoundRequest, opts ...grpc.CallOption) (*PublishRoundResponse, error)
 	ListGames(ctx context.Context, in *ListGamesRequest, opts ...grpc.CallOption) (*ListGamesResponse, error)
 	CreateGame(ctx context.Context, in *CreateGameRequest, opts ...grpc.CallOption) (*CreateGameResponse, error)
 	GetGame(ctx context.Context, in *GetGameRequest, opts ...grpc.CallOption) (*GetGameResponse, error)
@@ -43,6 +53,56 @@ type gameServiceClient struct {
 
 func NewGameServiceClient(cc grpc.ClientConnInterface) GameServiceClient {
 	return &gameServiceClient{cc}
+}
+
+func (c *gameServiceClient) GetDirectory(ctx context.Context, in *GetDirectoryRequest, opts ...grpc.CallOption) (*GetDirectoryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetDirectoryResponse)
+	err := c.cc.Invoke(ctx, GameService_GetDirectory_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) SavePlayer(ctx context.Context, in *SavePlayerRequest, opts ...grpc.CallOption) (*SavePlayerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SavePlayerResponse)
+	err := c.cc.Invoke(ctx, GameService_SavePlayer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) SaveClub(ctx context.Context, in *SaveClubRequest, opts ...grpc.CallOption) (*SaveClubResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SaveClubResponse)
+	err := c.cc.Invoke(ctx, GameService_SaveClub_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) CreateEvent(ctx context.Context, in *CreateEventRequest, opts ...grpc.CallOption) (*CreateEventResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateEventResponse)
+	err := c.cc.Invoke(ctx, GameService_CreateEvent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) PublishRound(ctx context.Context, in *PublishRoundRequest, opts ...grpc.CallOption) (*PublishRoundResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PublishRoundResponse)
+	err := c.cc.Invoke(ctx, GameService_PublishRound_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *gameServiceClient) ListGames(ctx context.Context, in *ListGamesRequest, opts ...grpc.CallOption) (*ListGamesResponse, error) {
@@ -99,6 +159,11 @@ func (c *gameServiceClient) ApplyGameCommand(ctx context.Context, in *ApplyGameC
 // All implementations must embed UnimplementedGameServiceServer
 // for forward compatibility.
 type GameServiceServer interface {
+	GetDirectory(context.Context, *GetDirectoryRequest) (*GetDirectoryResponse, error)
+	SavePlayer(context.Context, *SavePlayerRequest) (*SavePlayerResponse, error)
+	SaveClub(context.Context, *SaveClubRequest) (*SaveClubResponse, error)
+	CreateEvent(context.Context, *CreateEventRequest) (*CreateEventResponse, error)
+	PublishRound(context.Context, *PublishRoundRequest) (*PublishRoundResponse, error)
 	ListGames(context.Context, *ListGamesRequest) (*ListGamesResponse, error)
 	CreateGame(context.Context, *CreateGameRequest) (*CreateGameResponse, error)
 	GetGame(context.Context, *GetGameRequest) (*GetGameResponse, error)
@@ -114,6 +179,21 @@ type GameServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedGameServiceServer struct{}
 
+func (UnimplementedGameServiceServer) GetDirectory(context.Context, *GetDirectoryRequest) (*GetDirectoryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetDirectory not implemented")
+}
+func (UnimplementedGameServiceServer) SavePlayer(context.Context, *SavePlayerRequest) (*SavePlayerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SavePlayer not implemented")
+}
+func (UnimplementedGameServiceServer) SaveClub(context.Context, *SaveClubRequest) (*SaveClubResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveClub not implemented")
+}
+func (UnimplementedGameServiceServer) CreateEvent(context.Context, *CreateEventRequest) (*CreateEventResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateEvent not implemented")
+}
+func (UnimplementedGameServiceServer) PublishRound(context.Context, *PublishRoundRequest) (*PublishRoundResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PublishRound not implemented")
+}
 func (UnimplementedGameServiceServer) ListGames(context.Context, *ListGamesRequest) (*ListGamesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListGames not implemented")
 }
@@ -148,6 +228,96 @@ func RegisterGameServiceServer(s grpc.ServiceRegistrar, srv GameServiceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&GameService_ServiceDesc, srv)
+}
+
+func _GameService_GetDirectory_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetDirectoryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).GetDirectory(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_GetDirectory_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).GetDirectory(ctx, req.(*GetDirectoryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_SavePlayer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SavePlayerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).SavePlayer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_SavePlayer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).SavePlayer(ctx, req.(*SavePlayerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_SaveClub_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveClubRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).SaveClub(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_SaveClub_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).SaveClub(ctx, req.(*SaveClubRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_CreateEvent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateEventRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).CreateEvent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_CreateEvent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).CreateEvent(ctx, req.(*CreateEventRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_PublishRound_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PublishRoundRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).PublishRound(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_PublishRound_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).PublishRound(ctx, req.(*PublishRoundRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _GameService_ListGames_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -247,6 +417,26 @@ var GameService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "mafia.game.v1.GameService",
 	HandlerType: (*GameServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetDirectory",
+			Handler:    _GameService_GetDirectory_Handler,
+		},
+		{
+			MethodName: "SavePlayer",
+			Handler:    _GameService_SavePlayer_Handler,
+		},
+		{
+			MethodName: "SaveClub",
+			Handler:    _GameService_SaveClub_Handler,
+		},
+		{
+			MethodName: "CreateEvent",
+			Handler:    _GameService_CreateEvent_Handler,
+		},
+		{
+			MethodName: "PublishRound",
+			Handler:    _GameService_PublishRound_Handler,
+		},
 		{
 			MethodName: "ListGames",
 			Handler:    _GameService_ListGames_Handler,
