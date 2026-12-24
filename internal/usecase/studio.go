@@ -32,25 +32,32 @@ func (a *Access) Upload(ctx context.Context, scope, target string, data []byte) 
 	if p.ID == "" || !(scope == "player" && (p.ID == target || p.Admin) || scope == "club" && p.Clubs[target] || scope == "rating" && p.Manage[target] || scope == "tournament" && p.CanOrganize(target)) {
 		return ErrGameForbidden
 	}
+	data, err := prepareImage(data)
+	if err != nil {
+		return err
+	}
+	return a.db.StoreMedia(ctx, a.workspace, scope, target, data)
+}
+func prepareImage(data []byte) ([]byte, error) {
 	if len(data) > 2<<20 {
-		return ErrEntry
+		return nil, ErrEntry
 	}
 	if len(data) > 0 {
 		cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 		if err != nil || cfg.Width < 1 || cfg.Height < 1 || cfg.Width > 2048 || cfg.Height > 2048 {
-			return ErrEntry
+			return nil, ErrEntry
 		}
 		im, _, err := image.Decode(bytes.NewReader(data))
 		if err != nil {
-			return ErrEntry
+			return nil, ErrEntry
 		}
 		var out bytes.Buffer
 		if err = jpeg.Encode(&out, im, &jpeg.Options{Quality: 88}); err != nil {
-			return ErrEntry
+			return nil, ErrEntry
 		}
 		data = out.Bytes()
 	}
-	return a.db.StoreMedia(ctx, a.workspace, scope, target, data)
+	return data, nil
 }
 func (a *Access) Media(ctx context.Context, id string) ([]byte, error) {
 	return a.db.Media(ctx, a.workspace, id)

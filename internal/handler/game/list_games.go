@@ -14,7 +14,7 @@ func (s *Service) ListGames(ctx context.Context, _ *gamev1.ListGamesRequest) (*g
 	}
 	result := &gamev1.ListGamesResponse{}
 	for _, record := range records {
-		game := &gamev1.GameSummary{Id: record.ID, EventId: record.State.EventID, Round: int32(record.State.Round), Table: int32(record.State.Table), Number: int32(record.Number)}
+		game := &gamev1.GameSummary{Revision: int32(record.Revision), Excluded: record.State.Excluded, Id: record.ID, EventId: record.State.EventID, Round: int32(record.State.Round), Table: int32(record.State.Table), Number: int32(record.Number)}
 		if record.State.Outcome != nil {
 			game.Outcome = *record.State.Outcome
 			for i, player := range record.State.Players {

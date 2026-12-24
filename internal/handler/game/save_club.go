@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Service) SaveClub(ctx context.Context, q *v.SaveClubRequest) (*v.SaveClubResponse, error) {
-	alias, err := s.games.SaveClub(ctx, s.actor, s.club, usecase.Club{ID: q.Id, Name: q.Name, Alias: q.Alias, City: q.City, Description: q.Description})
+	alias, err := s.games.SaveClub(ctx, s.actor, s.club, usecase.Club{ID: q.Id, AdminOverride: q.AdminOverride, Name: q.Name, Alias: q.Alias, City: q.City, Description: q.Description})
 	if err != nil {
 		return nil, apiError(err)
 	}

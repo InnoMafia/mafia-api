@@ -32,6 +32,8 @@ func apiError(err error) error {
 		return status.Error(codes.ResourceExhausted, err.Error())
 	case errors.Is(err, usecase.ErrAlias), errors.Is(err, usecase.ErrRound):
 		return status.Error(codes.AlreadyExists, err.Error())
+	case errors.Is(err, usecase.ErrAliasCooldown), errors.Is(err, usecase.ErrAdminConflict), errors.Is(err, usecase.ErrMergeConflict):
+		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, usecase.ErrEntry):
 		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, usecase.ErrGameForbidden):

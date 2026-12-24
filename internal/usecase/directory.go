@@ -13,18 +13,24 @@ import (
 )
 
 var (
-	ErrAlias     = errors.New("Этот адрес уже занят")
-	ErrEntry     = errors.New("Проверьте поля и выбранные записи")
-	ErrRound     = errors.New("Тур уже опубликован или номер тура изменился. Обновите страницу")
-	aliasPattern = regexp.MustCompile("^[a-z0-9_]{3,24}$")
+	ErrAliasCooldown = errors.New("Alias можно менять раз в месяц")
+	ErrAlias         = errors.New("Этот адрес уже занят")
+	ErrEntry         = errors.New("Проверьте поля и выбранные записи")
+	ErrRound         = errors.New("Тур уже опубликован или номер тура изменился. Обновите страницу")
+	aliasPattern     = regexp.MustCompile("^[a-z0-9_]{3,24}$")
 )
 
-type Club struct{ ID, Alias, Name, City, Description, OwnerID string }
+type Club struct {
+	AdminOverride                               bool
+	ID, Alias, Name, City, Description, OwnerID string
+}
 type Profile struct {
+	AdminOverride                 bool
 	ID, Alias, Name, City, ClubID string
 	Stats                         Standing
 }
 type Event struct {
+	Tournament                     Tournament `json:"-"`
 	ID, ClubID, Name, Kind, Method string
 	Minimum, Rounds                int
 	Roster                         []string
@@ -70,6 +76,7 @@ func (g *Games) SaveClub(ctx context.Context, a GameActor, w string, c Club) (st
 	if err != nil {
 		return "", err
 	}
+	c.AdminOverride = c.AdminOverride && Rights(ctx).Admin
 	c.Alias = normalize(c.Alias)
 	c.Name = strings.TrimSpace(c.Name)
 	c.City = strings.TrimSpace(c.City)
@@ -85,6 +92,7 @@ func (g *Games) SavePlayer(ctx context.Context, a GameActor, w string, p Profile
 	if err != nil {
 		return "", err
 	}
+	p.AdminOverride = p.AdminOverride && Rights(ctx).Admin
 	p.Alias = normalize(p.Alias)
 	p.Name = strings.TrimSpace(p.Name)
 	p.City = strings.TrimSpace(p.City)
@@ -160,6 +168,24 @@ func (g *Games) Directory(ctx context.Context, a GameActor, w string) (Directory
 		return Directory{}, err
 	}
 	d.calculate(games)
+	byEvent := map[string][]GameRecord{}
+	for _, g := range games {
+		if g.State.Round > 0 {
+			byEvent[g.State.EventID] = append(byEvent[g.State.EventID], g)
+		}
+	}
+	for i := range d.Events {
+		e := &d.Events[i]
+		if e.Kind != "tournaments" || e.Tournament.Version == 0 {
+			continue
+		}
+		if e.Tournament.Settings.Hidden {
+			e.Standings = nil
+			continue
+		}
+		schedule := Schedule{Tournament: e.Tournament, Games: byEvent[e.ID]}
+		e.Standings, _ = schedule.results()
+	}
 	return d, nil
 }
 
@@ -193,7 +219,7 @@ func (d *Directory) calculate(games []GameRecord) {
 	}
 	byEvent := map[string]map[string]*Standing{}
 	for _, g := range games {
-		if g.State.Outcome == nil {
+		if g.State.Outcome == nil || g.State.Excluded {
 			continue
 		}
 		key := g.State.EventID

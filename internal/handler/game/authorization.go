@@ -48,7 +48,7 @@ func (s *Service) Authorize(ctx context.Context, req any, info *grpc.UnaryServer
 		return next(ctx, req)
 	}
 	switch req.(type) {
-	case *v.AuthenticateRequest, *v.ReadBroadcastRequest, *v.ListGamesRequest, *v.GetDirectoryRequest:
+	case *v.AuthenticateRequest, *v.ReadBroadcastRequest, *v.GetDirectoryRequest:
 		return next(ctx, req)
 	}
 	p, err := s.access.Current(ctx, session(ctx))
@@ -56,6 +56,10 @@ func (s *Service) Authorize(ctx context.Context, req any, info *grpc.UnaryServer
 		return nil, apiError(err)
 	}
 	ctx = usecase.WithPermissions(ctx, p)
+	switch req.(type) {
+	case *v.TournamentRequest, *v.ListGamesRequest:
+		return next(ctx, req)
+	}
 	if _, ok := req.(*v.GetAccountRequest); ok {
 		return next(ctx, req)
 	}
@@ -65,26 +69,32 @@ func (s *Service) Authorize(ctx context.Context, req any, info *grpc.UnaryServer
 	}
 	allowed := false
 	switch q := req.(type) {
+	case *v.AdminRequest:
+		allowed = p.Admin
 	case *v.DeleteClubRequest:
 		allowed = p.Clubs[q.Id]
 	case *v.DeleteEventRequest:
-		allowed = p.Manage[q.Id]
+		allowed = p.CanOrganize(q.Id)
 	case *v.SaveClubRequest:
 		allowed = q.Id == "" || p.Clubs[q.Id]
 	case *v.SavePlayerRequest:
 		allowed = p.CanManagePlayer(q.Id, q.ClubId)
 	case *v.CreateEventRequest:
-		allowed = p.Clubs[q.ClubId] || (q.Kind == "ratings" && p.ClubJudge[q.ClubId])
+		if q.Id != "" {
+			allowed = p.CanOrganize(q.Id)
+		} else {
+			allowed = p.Clubs[q.ClubId] || (q.Kind == "ratings" && p.ClubJudge[q.ClubId])
+		}
 	case *v.PublishRoundRequest:
 		allowed = p.CanOrganize(q.EventId)
 	case *v.CreateGameRequest:
 		allowed = p.Judge[q.EventId]
 	case *v.GetGameRequest:
-		allowed = s.access.CanPlay(ctx, q.Id)
+		allowed = p.Admin || s.access.CanPlay(ctx, q.Id)
 	case *v.ApplyGameCommandRequest:
-		allowed = s.access.CanPlay(ctx, q.Id)
+		allowed = p.Admin || s.access.CanPlay(ctx, q.Id)
 	case *v.DeleteGameRequest:
-		allowed = s.access.CanPlay(ctx, q.Id)
+		allowed = p.Admin || s.access.CanPlay(ctx, q.Id)
 	case *v.UploadImageRequest, *v.ManageAccessRequest, *v.StudioRequest:
 		allowed = true // checked against the requested object in Access
 	}

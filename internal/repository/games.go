@@ -46,7 +46,7 @@ func (d *Database) CreateGame(ctx context.Context, club string, state judge.Stat
 		return usecase.GameRecord{}, err
 	}
 	defer tx.Rollback(ctx)
-	err = tx.QueryRow(ctx, `SELECT id FROM events WHERE workspace=$1 AND kind='ratings' AND id=$2 FOR UPDATE`, club, state.EventID).Scan(&state.EventID)
+	err = tx.QueryRow(ctx, `SELECT id FROM active_events WHERE workspace=$1 AND kind='ratings' AND id=$2 FOR UPDATE`, club, state.EventID).Scan(&state.EventID)
 	if err != nil {
 		return usecase.GameRecord{}, directoryError(err)
 	}
@@ -74,7 +74,13 @@ func insertGame(ctx context.Context, tx pgx.Tx, club string, state judge.State) 
 }
 
 func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRecord, error) {
-	rows, err := d.pool.Query(ctx, `SELECT id, number, revision, state, event_id FROM games WHERE club_id = $1 AND deleted_at IS NULL ORDER BY created_at DESC, number DESC`, club)
+	visible := []string{}
+	for event, ok := range usecase.Rights(ctx).Judge {
+		if ok {
+			visible = append(visible, event)
+		}
+	}
+	rows, err := d.pool.Query(ctx, `SELECT id, number, revision, state, event_id FROM active_games WHERE club_id = $1 AND deleted_at IS NULL AND (event_id=ANY($2::text[]) OR NOT EXISTS(SELECT FROM events e WHERE e.id=event_id AND e.tournament->'Settings'->>'Hidden'='true')) ORDER BY created_at DESC, number DESC`, club, visible)
 	if err != nil {
 		return nil, err
 	}
@@ -91,7 +97,7 @@ func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRe
 }
 
 func (d *Database) GetGame(ctx context.Context, club, id string) (usecase.GameRecord, error) {
-	return scanGame(d.pool.QueryRow(ctx, `SELECT id, number, revision, state, event_id FROM games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL`, club, id))
+	return scanGame(d.pool.QueryRow(ctx, `SELECT id, number, revision, state, event_id FROM active_games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL`, club, id))
 }
 
 func (d *Database) DeleteGame(ctx context.Context, club, id string) error {
@@ -113,9 +119,18 @@ func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int
 		return usecase.GameRecord{}, err
 	}
 	defer tx.Rollback(ctx)
-	game, err := scanGame(tx.QueryRow(ctx, `SELECT id, number, revision, state, event_id FROM games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE`, club, id))
+	game, err := scanGame(tx.QueryRow(ctx, `SELECT id, number, revision, state, event_id FROM active_games WHERE club_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE`, club, id))
 	if err != nil {
 		return game, err
+	}
+	if game.State.Round > 0 {
+		var closed bool
+		if err = tx.QueryRow(ctx, "SELECT coalesce(tournament->>'Closed','false')='true' FROM active_events WHERE id=$1", game.State.EventID).Scan(&closed); err != nil {
+			return game, err
+		}
+		if closed || game.State.Players[0].ProfileID == "" {
+			return game, usecase.ErrGameForbidden
+		}
 	}
 	if game.Revision != revision {
 		return usecase.GameRecord{}, usecase.ErrGameConflict
@@ -123,7 +138,7 @@ func (d *Database) UpdateGame(ctx context.Context, club, id string, revision int
 	previous := func() ([]judge.Player, error) {
 		// Tournament numbers include parallel tables. Only read an earlier round at this table.
 		source, err := scanGame(tx.QueryRow(ctx, `
-            SELECT id, number, revision, state, event_id FROM games
+            SELECT id, number, revision, state, event_id FROM active_games
             WHERE club_id=$1 AND event_id=$2 AND number<$3 AND deleted_at IS NULL
               AND ($4::int=0 OR ((state->>'round')::int=$4-1 AND (state->>'table')::int=$5))
             ORDER BY number DESC LIMIT 1 FOR SHARE`,

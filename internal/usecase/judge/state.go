@@ -71,6 +71,7 @@ type Review struct {
 }
 
 type State struct {
+	Excluded        bool     `json:"excluded,omitempty"`
 	EventID         string   `json:"eventId,omitempty"`
 	Round           int      `json:"round,omitempty"`
 	Table           int      `json:"table,omitempty"`

@@ -10,11 +10,26 @@ func (d *Database) SavePlayer(ctx context.Context, w string, p usecase.Profile) 
 		_, err := d.pool.Exec(ctx, "INSERT INTO players(workspace,alias,name,city,club_id) VALUES ($1,$2,$3,$4,nullif($5,''))", w, p.Alias, p.Name, p.City, p.ClubID)
 		return directoryError(err)
 	}
-	var id string
-	return directoryError(d.pool.QueryRow(ctx, "UPDATE players SET name=$3,city=$4,club_judge=(club_judge AND club_id IS NOT DISTINCT FROM nullif($5,'')),club_id=nullif($5,'') WHERE workspace=$1 AND alias=$2 AND id=$6 RETURNING id", w, p.Alias, p.Name, p.City, p.ClubID, p.ID).Scan(&id))
+	var available bool
+	err := d.pool.QueryRow(ctx, `WITH target AS (
+ SELECT id, ($7::boolean OR alias=$2 OR alias_available_at IS NULL OR alias_available_at<=now()) AS allowed
+ FROM players WHERE merged_into IS NULL AND workspace=$1 AND id=$6 FOR UPDATE
+ ), saved AS (
+ UPDATE players AS item SET alias=$2,name=$3,city=$4,club_judge=(club_judge AND club_id IS NOT DISTINCT FROM nullif($5,'')),club_id=nullif($5,''),
+ alias_available_at=CASE WHEN alias=$2 OR $7 THEN alias_available_at ELSE now()+interval '1 month' END
+ FROM target WHERE item.id=target.id AND target.allowed RETURNING item.id
+ )
+ SELECT allowed FROM target`, w, p.Alias, p.Name, p.City, p.ClubID, p.ID, p.AdminOverride).Scan(&available)
+	if err != nil {
+		return directoryError(err)
+	}
+	if !available {
+		return usecase.ErrAliasCooldown
+	}
+	return nil
 }
 func (d *Database) FindPlayer(ctx context.Context, w, id string) (usecase.Profile, error) {
 	var p usecase.Profile
-	err := d.pool.QueryRow(ctx, "SELECT id,alias,name FROM players WHERE workspace=$1 AND id=$2", w, id).Scan(&p.ID, &p.Alias, &p.Name)
+	err := d.pool.QueryRow(ctx, "SELECT id,alias,name FROM players WHERE merged_into IS NULL AND workspace=$1 AND id=$2", w, id).Scan(&p.ID, &p.Alias, &p.Name)
 	return p, directoryError(err)
 }
