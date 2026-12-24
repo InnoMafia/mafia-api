@@ -18,6 +18,7 @@ var ErrLogin = errors.New("Неверная почта или пароль")
 var ErrAttempts = errors.New("Слишком много попыток. Попробуйте через минуту")
 
 type AccessStore interface {
+	Admin(context.Context, string, AdminCommand) (map[string]any, error)
 	DeleteEntry(context.Context, string, string, string, Identity) error
 	LeaveClub(context.Context, string, string, string, string) error
 	Register(context.Context, string, string, string, string, []byte, []byte, bool) (string, error)
@@ -49,8 +50,10 @@ type Change struct {
 	Action string `json:"status"`
 }
 type Permissions struct {
+	AliasAvailable map[string]string `json:"aliasAvailable"`
 	Identity
 	ClubJudge  map[string]bool   `json:"clubJudge"`
+	Referee    map[string]int    `json:"referee"`
 	Organizer  map[string]bool   `json:"organizer"`
 	Clubs      map[string]bool   `json:"clubs"`
 	Manage     map[string]bool   `json:"manage"`
@@ -151,8 +154,9 @@ func (a *Access) Current(ctx context.Context, token string) (Permissions, error)
 	return a.db.Permissions(ctx, a.workspace, who)
 }
 func (a *Access) CanPlay(ctx context.Context, id string) bool {
-	event, err := a.db.GameEvent(ctx, a.workspace, id)
-	return err == nil && Rights(ctx).Judge[event]
+	g, err := a.db.GetGame(ctx, a.workspace, id)
+	p := Rights(ctx)
+	return err == nil && (p.Judge[g.State.EventID] || g.State.Table > 0 && p.Referee[g.State.EventID] == g.State.Table)
 }
 func (a *Access) Change(ctx context.Context, c Change) error {
 	p := Rights(ctx)
@@ -161,6 +165,9 @@ func (a *Access) Change(ctx context.Context, c Change) error {
 	}
 	club := c.Scope == "club"
 	if c.Action == "grant" || c.Action == "revoke" {
+		if c.Action == "grant" && c.Role == "judge" && c.Player == p.ID {
+			return ErrGameForbidden
+		}
 		if !p.canAssign(c.Scope, c.Target, c.Role) {
 			return ErrGameForbidden
 		}
@@ -169,19 +176,18 @@ func (a *Access) Change(ctx context.Context, c Change) error {
 		}
 		return a.db.ChangeAccess(ctx, a.workspace, c)
 	}
-	if !club && c.Scope != "tournament" {
+	if !club {
 		return ErrEntry
 	}
-	manager := (club && p.Clubs[c.Target]) || (!club && p.CanOrganize(c.Target))
+	manager := p.CanReviewClub(c.Target)
 	switch c.Action {
 	case "leave":
-		if !club {
-			return ErrEntry
-		}
 		return a.db.LeaveClub(ctx, a.workspace, c.Target, p.ID, c.Player)
+	case "withdraw":
+		c.Player = p.ID
 	case "apply":
 		c.Player = p.ID
-		if club && p.ClubID != "" {
+		if p.ClubID != "" {
 			return ErrEntry
 		}
 	case "accept", "reject":
@@ -199,10 +205,15 @@ func (p Permissions) CanManagePlayer(id, club string) bool {
 
 func (a *Access) Delete(ctx context.Context, scope, id string) error {
 	p := Rights(ctx)
-	if p.ID == "" || id == "" || !(scope == "club" && p.Clubs[id] || scope == "event" && p.Manage[id]) {
+	if p.ID == "" || id == "" || !(scope == "club" && p.Clubs[id] || scope == "event" && p.CanOrganize(id)) {
 		return ErrGameForbidden
 	}
 	return a.db.DeleteEntry(ctx, a.workspace, scope, id, p.Identity)
+}
+
+// Reviewing applications does not grant ownership or staff assignment rights.
+func (p Permissions) CanReviewClub(id string) bool {
+	return p.Clubs[id] || p.ClubJudge[id]
 }
 
 func (p Permissions) CanOrganize(event string) bool {

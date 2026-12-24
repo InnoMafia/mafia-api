@@ -97,6 +97,9 @@ func (g *Games) Apply(ctx context.Context, actor GameActor, club, id string, rev
 	}
 	return g.repo.UpdateGame(ctx, club, id, revision, func(state *judge.State, previous PreviousSeating) error {
 		if command.Type == "copySeating" {
+			if state.Round > 0 {
+				return ErrGameForbidden
+			}
 			players, err := previous()
 			if err != nil {
 				return err

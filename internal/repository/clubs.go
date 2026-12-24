@@ -50,21 +50,40 @@ func (d *Database) SaveClub(ctx context.Context, w string, c usecase.Club) error
 		}
 		return tx.Commit(ctx)
 	}
-	var id string
-	return directoryError(d.pool.QueryRow(ctx, "UPDATE clubs SET name=$3,city=$4,description=$5 WHERE workspace=$1 AND alias=$2 AND id=$6 RETURNING id", w, c.Alias, c.Name, c.City, c.Description, c.ID).Scan(&id))
+	var available bool
+	err := d.pool.QueryRow(ctx, `WITH target AS (
+ SELECT id, ($7::boolean OR alias=$2 OR alias_available_at IS NULL OR alias_available_at<=now()) AS allowed
+ FROM active_clubs WHERE workspace=$1 AND id=$6 FOR UPDATE
+ ), saved AS (
+ UPDATE clubs AS item SET alias=$2,name=$3,city=$4,description=$5,
+ alias_available_at=CASE WHEN alias=$2 OR $7 THEN alias_available_at ELSE now()+interval '1 month' END
+ FROM target WHERE item.id=target.id AND target.allowed RETURNING item.id
+ )
+ SELECT allowed FROM target`, w, c.Alias, c.Name, c.City, c.Description, c.ID, c.AdminOverride).Scan(&available)
+	if err != nil {
+		return directoryError(err)
+	}
+	if !available {
+		return usecase.ErrAliasCooldown
+	}
+	return nil
 }
 
 func (d *Database) ReadDirectory(ctx context.Context, w string) (usecase.Directory, error) {
 	var dir usecase.Directory
-	rows, err := d.pool.Query(ctx, "SELECT id,alias,name,city,description,coalesce(owner_id,'') FROM clubs WHERE workspace=$1 ORDER BY name,id", w)
+	rows, err := d.pool.Query(ctx, "SELECT id,alias,name,city,description,coalesce(owner_id,'') FROM active_clubs WHERE workspace=$1 ORDER BY name,id", w)
 	if err != nil {
 		return dir, err
 	}
-	dir.Clubs, err = pgx.CollectRows(rows, pgx.RowToStructByPos[usecase.Club])
+	dir.Clubs, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (usecase.Club, error) {
+		var c usecase.Club
+		err := row.Scan(&c.ID, &c.Alias, &c.Name, &c.City, &c.Description, &c.OwnerID)
+		return c, err
+	})
 	if err != nil {
 		return dir, err
 	}
-	rows, err = d.pool.Query(ctx, "SELECT id,alias,name,city,coalesce(club_id,'') FROM players WHERE workspace=$1 ORDER BY name,alias", w)
+	rows, err = d.pool.Query(ctx, "SELECT id,alias,name,city,coalesce(club_id,'') FROM players WHERE workspace=$1 AND merged_into IS NULL ORDER BY name,alias", w)
 	if err != nil {
 		return dir, err
 	}
@@ -76,13 +95,13 @@ func (d *Database) ReadDirectory(ctx context.Context, w string) (usecase.Directo
 	if err != nil {
 		return dir, err
 	}
-	rows, err = d.pool.Query(ctx, "SELECT id,club_id,name,kind,method,minimum,rounds,roster FROM events WHERE workspace=$1 ORDER BY created_at DESC", w)
+	rows, err = d.pool.Query(ctx, "SELECT id,club_id,name,kind,method,minimum,rounds,roster,tournament FROM active_events WHERE workspace=$1 ORDER BY created_at DESC", w)
 	if err != nil {
 		return dir, err
 	}
 	dir.Events, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (usecase.Event, error) {
 		var e usecase.Event
-		err := row.Scan(&e.ID, &e.ClubID, &e.Name, &e.Kind, &e.Method, &e.Minimum, &e.Rounds, &e.Roster)
+		err := row.Scan(&e.ID, &e.ClubID, &e.Name, &e.Kind, &e.Method, &e.Minimum, &e.Rounds, &e.Roster, &e.Tournament)
 		return e, err
 	})
 	return dir, err

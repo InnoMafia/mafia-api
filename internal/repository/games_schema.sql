@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS players (
     FOREIGN KEY (workspace,club_id) REFERENCES clubs(workspace,id)
 );
 
+ALTER TABLE players ADD COLUMN IF NOT EXISTS alias_available_at timestamptz;
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS alias_available_at timestamptz;
+
 CREATE TABLE IF NOT EXISTS events (
     id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
     workspace text NOT NULL,
@@ -86,6 +89,7 @@ CREATE TABLE IF NOT EXISTS sessions (
  player_id text NOT NULL REFERENCES accounts(player_id),
  expires_at timestamptz NOT NULL
 );
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
 ALTER TABLE clubs ADD COLUMN IF NOT EXISTS owner_id text REFERENCES accounts(player_id);
 CREATE TABLE IF NOT EXISTS event_staff (
  event_id text NOT NULL REFERENCES events(id),
@@ -105,12 +109,20 @@ ALTER TABLE players ADD COLUMN IF NOT EXISTS club_judge boolean NOT NULL DEFAULT
 
 CREATE TABLE IF NOT EXISTS applications (
  workspace text NOT NULL,
- scope text NOT NULL CHECK (scope IN ('club','tournament')),
+ scope text NOT NULL CHECK (scope IN ('club','rating','tournament')),
  target text NOT NULL,
  player_id text NOT NULL REFERENCES accounts(player_id),
  status text NOT NULL CHECK(status IN ('pending','accepted','rejected')),
  PRIMARY KEY(workspace,scope,target,player_id)
 );
+DO $$
+BEGIN
+ IF EXISTS (SELECT FROM pg_constraint WHERE conrelid='applications'::regclass
+   AND conname='applications_scope_check' AND pg_get_constraintdef(oid) NOT LIKE '%rating%') THEN
+   ALTER TABLE applications DROP CONSTRAINT applications_scope_check,
+     ADD CONSTRAINT applications_scope_check CHECK (scope IN ('club','rating','tournament'));
+ END IF;
+END $$;
 CREATE TABLE IF NOT EXISTS media (
  workspace text NOT NULL, scope text NOT NULL, target text NOT NULL,
  version text NOT NULL UNIQUE, content bytea NOT NULL,
@@ -125,7 +137,74 @@ CREATE TABLE IF NOT EXISTS channels (
 
 -- Existing owners without a primary club are members of their own club.
 UPDATE players p SET club_id = (
-    SELECT min(c.id) FROM clubs c WHERE c.workspace=p.workspace AND c.owner_id=p.id
+    SELECT min(c.id) FROM clubs c WHERE c.workspace=p.workspace AND c.deleted_at IS NULL AND c.owner_id=p.id
 ) WHERE p.club_id IS NULL AND EXISTS (
-    SELECT 1 FROM clubs c WHERE c.workspace=p.workspace AND c.owner_id=p.id
+    SELECT 1 FROM clubs c WHERE c.workspace=p.workspace AND c.deleted_at IS NULL AND c.owner_id=p.id
 );
+
+ALTER TABLE accounts ADD COLUMN IF NOT EXISTS blocked boolean NOT NULL DEFAULT false;
+DROP INDEX IF EXISTS initial_admin;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS merged_into text REFERENCES players(id);
+ALTER TABLE events ADD COLUMN IF NOT EXISTS tournament jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE events ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+CREATE TABLE IF NOT EXISTS archived_members (
+ club_id text REFERENCES clubs(id), player_id text REFERENCES players(id),
+ judge boolean NOT NULL, PRIMARY KEY(club_id,player_id)
+);
+CREATE OR REPLACE VIEW active_clubs AS SELECT * FROM clubs WHERE deleted_at IS NULL;
+CREATE OR REPLACE VIEW active_events AS SELECT e.* FROM events e
+ WHERE e.deleted_at IS NULL AND EXISTS (SELECT FROM active_clubs c WHERE c.id=e.club_id);
+CREATE OR REPLACE VIEW active_games AS SELECT g.* FROM games g
+ WHERE g.deleted_at IS NULL AND EXISTS (SELECT FROM active_events e WHERE e.id=g.event_id);
+
+CREATE TABLE IF NOT EXISTS activity_log (
+ id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+ workspace text NOT NULL, happened timestamptz NOT NULL DEFAULT now(),
+ actor text NOT NULL, entity text NOT NULL, target text NOT NULL,
+ operation text NOT NULL, previous jsonb, current_value jsonb
+);
+CREATE INDEX IF NOT EXISTS activity_workspace ON activity_log(workspace,id DESC);
+
+CREATE OR REPLACE FUNCTION log_change() RETURNS trigger LANGUAGE plpgsql AS $$
+DECLARE
+ prior jsonb;
+ updated jsonb;
+ item jsonb;
+ space text;
+ actor_id text := coalesce(current_setting('mafia.actor',true),'');
+ subject text;
+BEGIN
+ IF TG_OP <> 'INSERT' THEN
+   prior := to_jsonb(OLD) - ARRAY['salt','digest','content','token'];
+ END IF;
+ IF TG_OP <> 'DELETE' THEN
+   updated := to_jsonb(NEW) - ARRAY['salt','digest','content','token'];
+ END IF;
+ item := coalesce(updated,prior);
+ space := item->>'workspace';
+ subject := coalesce(item->>'id',item->>'target',item->>'player_id');
+ IF TG_TABLE_NAME='games' THEN
+   space := item->>'club_id';
+   prior := (prior - 'state') || jsonb_build_object('outcome',prior#>'{state,outcome}','excluded',prior#>'{state,excluded}','players',prior#>'{state,players}');
+   updated := (updated - 'state') || jsonb_build_object('outcome',updated#>'{state,outcome}','excluded',updated#>'{state,excluded}','players',updated#>'{state,players}');
+ ELSIF TG_TABLE_NAME='event_staff' THEN
+   SELECT workspace INTO space FROM events WHERE id=item->>'event_id';
+   subject := item->>'event_id';
+ END IF;
+ IF prior IS NOT DISTINCT FROM updated THEN RETURN NULL; END IF;
+ IF TG_OP='UPDATE' THEN
+   SELECT jsonb_object_agg(k,prior->k),jsonb_object_agg(k,updated->k)
+     INTO prior,updated FROM jsonb_object_keys(updated) k
+     WHERE prior->k IS DISTINCT FROM updated->k;
+ END IF;
+ INSERT INTO activity_log(workspace,actor,entity,target,operation,previous,current_value)
+ VALUES(space,actor_id,TG_TABLE_NAME,subject,TG_OP,prior,updated);
+ RETURN NULL;
+END $$;
+DO $$
+DECLARE tab text;
+BEGIN
+ FOREACH tab IN ARRAY ARRAY['accounts','players','clubs','events','games','event_staff','applications','media'] LOOP
+   EXECUTE format('CREATE OR REPLACE TRIGGER activity AFTER INSERT OR UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION log_change()',tab);
+ END LOOP;
+END $$;

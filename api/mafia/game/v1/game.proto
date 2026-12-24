@@ -8,6 +8,18 @@ import "google/protobuf/struct.proto";
 option go_package = "github.com/InnoMafia/mafia-api/gen/go/mafia/game/v1;gamev1";
 
 service GameService {
+  rpc Tournament(TournamentRequest) returns (TournamentResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/tournaments/{event_id}"
+      body: "*"
+    };
+  }
+  rpc Admin(AdminRequest) returns (AdminResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/admin"
+      body: "*"
+    };
+  }
   rpc Authenticate(AuthenticateRequest) returns (AuthenticateResponse) {
     option (google.api.http) = {
       post: "/api/v1/auth"
@@ -170,6 +182,8 @@ message Game {
 }
 
 message GameSummary {
+  bool excluded = 8;
+  int32 revision = 9;
   string id = 1;
   int32 number = 2;
   // An empty outcome indicates a game in progress.
@@ -257,6 +271,7 @@ message SavePlayerRequest {
   string name = 3;
   string city = 4;
   string club_id = 5;
+  bool admin_override = 6;
 }
 
 message SavePlayerResponse {
@@ -269,6 +284,7 @@ message SaveClubRequest {
   string name = 3;
   string city = 4;
   string description = 5;
+  bool admin_override = 6;
 }
 
 message SaveClubResponse {
@@ -293,6 +309,7 @@ message CreateEventRequest {
   string name = 3;
   string method = 4;
   int32 minimum = 5;
+  string id = 6;
 }
 
 message CreateEventResponse {
@@ -352,5 +369,28 @@ message ReadBroadcastRequest {
   string token = 1;
 }
 message ReadBroadcastResponse {
+  google.protobuf.Struct data = 1;
+}
+
+message AdminRequest {
+  string action = 1;
+  string target = 2;
+  string value = 3;
+  int32 revision = 4;
+  int64 before = 5;
+}
+
+message AdminResponse {
+  google.protobuf.Struct data = 1;
+}
+
+message TournamentRequest {
+  string event_id = 1;
+  string action = 2;
+  int32 version = 3;
+  google.protobuf.Struct data = 4;
+}
+
+message TournamentResponse {
   google.protobuf.Struct data = 1;
 }
