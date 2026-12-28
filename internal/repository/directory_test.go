@@ -6,9 +6,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/InnoMafia/mafia-api/internal/usecase"
 	"github.com/InnoMafia/mafia-api/internal/usecase/judge"
@@ -51,15 +53,25 @@ func TestDirectoryPostgres(t *testing.T) {
 	if len(empty.Clubs)+len(empty.Players)+len(empty.Events) != 0 {
 		t.Fatal("fresh workspace must be empty")
 	}
-	_, err = g.SaveClub(ctx, actor, "one", usecase.Club{Alias: "test", Name: "Club"})
+	creator, err := db.Register(ctx, "one", "creator@example.test", "test", "Player", []byte("salt"), []byte("digest"), false)
+	must(err)
+	creatorCtx := usecase.WithPermissions(ctx, usecase.Permissions{Identity: usecase.Identity{ID: creator}})
+	_, err = g.SaveClub(creatorCtx, actor, "one", usecase.Club{Alias: "test", Name: "Club"})
 	must(err)
 	initial, err := g.Directory(ctx, actor, "one")
 	must(err)
 	clubID := initial.Clubs[0].ID
 	rating, err := g.CreateEvent(ctx, actor, "one", usecase.Event{ClubID: clubID, Name: "Rating", Kind: "ratings", Method: "sum"})
 	must(err)
-	_, err = g.SavePlayer(ctx, actor, "one", usecase.Profile{Alias: "Test", Name: "Player", ClubID: clubID})
-	must(err)
+	if initial.Clubs[0].OwnerID != creator || initial.Players[0].ClubID != clubID {
+		t.Fatal("creator missing from club")
+	}
+	if _, err = g.SaveClub(creatorCtx, actor, "one", usecase.Club{Alias: "extra", Name: "Extra"}); !errors.Is(err, usecase.ErrClubMembership) {
+		t.Fatalf("second club: %v", err)
+	}
+	if err = db.LeaveClub(ctx, "one", clubID, creator, ""); !errors.Is(err, usecase.ErrEntry) {
+		t.Fatal("owner left without successor")
+	}
 	_, err = g.SavePlayer(ctx, actor, "one", usecase.Profile{Alias: "@TEST", Name: "Player"})
 	if !errors.Is(err, usecase.ErrAlias) {
 		t.Fatalf("expected alias conflict, got %v", err)
@@ -105,6 +117,18 @@ func TestDirectoryPostgres(t *testing.T) {
 	if d.Players[0].Stats.Wins != 1 || len(d.Events[0].Standings) != 1 {
 		t.Fatal("missing result")
 	}
+	event := d.Events[0]
+	event.CiEnabled = true
+	_, err = g.CreateEvent(ctx, actor, "one", event)
+	must(err)
+	history, err := db.PlayerEventGames(ctx, "one", rating, pid)
+	must(err)
+	if len(history) != 1 || !history[0].CiEnabled || history[0].ID != game.ID {
+		t.Fatal("missing player distance")
+	}
+	event.CiEnabled = false
+	_, err = g.CreateEvent(ctx, actor, "one", event)
+	must(err)
 	profile := d.Players[0]
 	profile.Alias = "fresh"
 	_, err = g.SavePlayer(ctx, actor, "one", profile)
@@ -128,7 +152,7 @@ func TestDirectoryPostgres(t *testing.T) {
 	if _, err = g.SaveClub(ctx, actor, "one", club); !errors.Is(err, usecase.ErrAliasCooldown) {
 		t.Fatalf("club cooldown: %v", err)
 	}
-	event := d.Events[0]
+	event = d.Events[0]
 	event.Name = "Edited"
 	event.Method = "average"
 	saved, err := g.CreateEvent(ctx, actor, "one", event)
@@ -157,7 +181,12 @@ func TestDirectoryPostgres(t *testing.T) {
 	}
 	change.Action = "apply"
 	must(access.Change(member, change))
-	must(g.Delete(ctx, actor, "one", game.ID))
+	if err := g.Delete(ctx, actor, "one", game.ID); err == nil {
+		t.Fatal("deleted a finished game")
+	}
+	// Simulate a game already in the trash before the archive migration.
+	_, err = pool.Exec(ctx, "UPDATE games SET deleted_at=now() WHERE id=$1", game.ID)
+	must(err)
 	d, err = g.Directory(ctx, actor, "one")
 	must(err)
 	if d.Players[0].Stats.Games != 0 || len(d.Events[0].Standings) != 0 {
@@ -175,6 +204,11 @@ func TestDirectoryPostgres(t *testing.T) {
 		_, err := access.Admin(admin, usecase.AdminCommand{Action: action, Target: target, Value: value})
 		must(err)
 	}
+	detached := profile
+	detached.ClubID = ""
+	if _, err = g.SavePlayer(admin, actor, "one", detached); !errors.Is(err, usecase.ErrClubOwner) {
+		t.Fatal("removed owner via profile")
+	}
 	run("promote", applicant, "")
 	run("demote", applicant, "")
 	run("transfer", clubID, applicant)
@@ -186,6 +220,50 @@ func TestDirectoryPostgres(t *testing.T) {
 	if len(hidden.Clubs) != 0 || len(hidden.Events) != 0 {
 		t.Fatal("archived resources visible")
 	}
+	// An archived club must not reserve its URL or take it back on restore.
+	replacement := usecase.Club{Alias: "@Club2", Name: "Replacement"}
+	_, err = g.SaveClub(admin, actor, "one", replacement)
+	must(err)
+	if _, err := g.SaveClub(admin, actor, "one", replacement); !errors.Is(err, usecase.ErrAlias) {
+		t.Fatalf("duplicate active alias: %v", err)
+	}
+	command := usecase.AdminCommand{Action: "restoreClub", Target: clubID}
+	if _, err := access.Admin(admin, command); !errors.Is(err, usecase.ErrAlias) {
+		t.Fatalf("restore took an occupied alias: %v", err)
+	}
+	var taken string
+	var occupied string
+	must(pool.QueryRow(ctx, "SELECT (data->'trash'->0->>'takenAlias') FROM ("+adminOverview+" AS data) AS overview", "one").Scan(&occupied))
+	if occupied != "club2" {
+		t.Fatal("alias conflict missing in trash")
+	}
+	must(pool.QueryRow(ctx, "SELECT id FROM active_clubs WHERE alias='club2'").Scan(&taken))
+	if taken == clubID {
+		t.Fatal("restoring club displaced its replacement")
+	}
+	command.Value = "bad alias"
+	if _, err := access.Admin(admin, command); !errors.Is(err, usecase.ErrEntry) {
+		t.Fatalf("invalid recovery alias: %v", err)
+	}
+	_, err = g.SaveClub(member, actor, "one", usecase.Club{Alias: "other", Name: "Other"})
+	must(err)
+	if _, err := access.Admin(admin, usecase.AdminCommand{Action: "transfer", Target: taken, Value: applicant}); !errors.Is(err, usecase.ErrClubMembership) {
+		t.Fatalf("transferred club across memberships: %v", err)
+	}
+	if _, err := access.Admin(admin, usecase.AdminCommand{Action: "restoreClub", Target: clubID, Value: "@Reopened"}); !errors.Is(err, usecase.ErrClubMembership) {
+		t.Fatalf("restored club across memberships: %v", err)
+	}
+	var other string
+	must(pool.QueryRow(ctx, "SELECT id FROM active_clubs WHERE alias='other'").Scan(&other))
+	must(db.DeleteEntry(admin, "one", "club", other, usecase.Rights(admin).Identity))
+	run("restoreClub", clubID, "@Reopened")
+	var alias string
+	must(pool.QueryRow(ctx, "SELECT alias FROM active_clubs WHERE id=$1", clubID).Scan(&alias))
+	if alias != "reopened" {
+		t.Fatal("new alias not assigned on restore")
+	}
+	must(db.DeleteEntry(admin, "one", "club", taken, usecase.Rights(admin).Identity))
+	must(db.DeleteEntry(admin, "one", "club", clubID, usecase.Rights(admin).Identity))
 	run("restoreClub", clubID, "")
 	restored, err := g.Directory(ctx, actor, "one")
 	must(err)
@@ -212,6 +290,39 @@ func TestDirectoryPostgres(t *testing.T) {
 			t.Fatal("owner assigned self")
 		}
 	}
+	if err := access.SetRatingStatus(as(candidateID), rating, "finish"); !errors.Is(err, usecase.ErrGameForbidden) {
+		t.Fatal("unprivileged rating finish", err)
+	}
+	if err := access.SetRatingStatus(as(applicant), tournament, "finish"); !errors.Is(err, usecase.ErrEntry) {
+		t.Fatal("rating endpoint accepted tournament", err)
+	}
+	if err := access.SetRatingStatus(as(applicant), rating, "finish"); !errors.Is(err, usecase.ErrUnfinished) {
+		t.Fatal("unfinished game ignored", err)
+	}
+	second, err = db.GetGame(ctx, "one", second.ID)
+	must(err)
+	second, err = g.Apply(ctx, actor, "one", second.ID, second.Revision, judge.Command{Type: "outcome", TextValue: &winner})
+	must(err)
+	must(access.SetRatingStatus(as(applicant), rating, "finish"))
+	closedDir, err := g.Directory(ctx, actor, "one")
+	must(err)
+	ix := slices.IndexFunc(closedDir.Events, func(e usecase.Event) bool { return e.ID == rating })
+	if ix < 0 || !closedDir.Events[ix].Closed || len(closedDir.Events[ix].Standings) == 0 {
+		t.Fatal("rating not archived with standings")
+	}
+	if _, err := g.CreateInEvent(ctx, actor, "one", false, false, rating); err == nil {
+		t.Fatal("created game in finished rating")
+	}
+	if _, err := g.Apply(ctx, actor, "one", second.ID, second.Revision, judge.Command{Type: "outcome", TextValue: &winner}); !errors.Is(err, usecase.ErrGameForbidden) {
+		t.Fatal("edited game in finished rating", err)
+	}
+	if err := g.Delete(ctx, actor, "one", second.ID); err == nil {
+		t.Fatal("deleted game in finished rating")
+	}
+	must(access.SetRatingStatus(as(applicant), rating, "reopen"))
+	if _, err := g.CreateInEvent(ctx, actor, "one", false, false, rating); err != nil {
+		t.Fatal("rating did not reopen", err)
+	}
 	ratingGrant := usecase.Change{Scope: "rating", Target: rating, Player: staffID, Role: "judge", Action: "grant"}
 	must(access.Change(as(applicant), ratingGrant))
 	if !usecase.Rights(as(staffID)).Judge[rating] {
@@ -228,6 +339,9 @@ func TestDirectoryPostgres(t *testing.T) {
 	must(access.Change(as(applicant), tournamentGrant))
 	if !usecase.Rights(as(staffID)).CanOrganize(tournament) {
 		t.Fatal("organizer cannot select participants")
+	}
+	if usecase.Rights(as(staffID)).CanGrant(usecase.Grant{Scope: "tournament", Target: tournament, Player: candidateID, Permissions: []string{"annul"}}) {
+		t.Fatal("legacy organizer delegated annulment")
 	}
 	_, err = pool.Exec(ctx, "UPDATE players SET club_id=$1 WHERE id=$2", clubID, staffID)
 	must(err)
@@ -320,6 +434,11 @@ func TestDirectoryPostgres(t *testing.T) {
 			must(err)
 		}
 		call(staffID, "finish", empty)
+		finalDir, err := g.Directory(ctx, actor, "one")
+		must(err)
+		if !slices.ContainsFunc(finalDir.Events, func(e usecase.Event) bool { return e.ID == tournament && e.Closed }) {
+			t.Fatal("closed tournament still active in directory")
+		}
 		if !v.Closed || len(v.Results) != 20 || len(v.TeamResults) != 2 {
 			t.Fatal("final results")
 		}
@@ -340,6 +459,310 @@ func TestDirectoryPostgres(t *testing.T) {
 			if event.ID == tournament && len(event.Standings) != 20 {
 				t.Fatal("missing standings")
 			}
+		}
+	})
+
+	t.Run("profile email and eligible successor", func(t *testing.T) {
+		const w = "settings"
+		a := usecase.NewAccess(db, w, "")
+		const password = "example-pass-12345"
+		token, err := a.Authenticate(ctx, "register", "owner@example.test", "leader", password, "Leader", "", "")
+		must(err)
+		current := func() usecase.Permissions {
+			p, e := a.Current(ctx, token, true)
+			must(e)
+			return p
+		}
+		owner := current().ID
+		if _, err = a.Authenticate(ctx, "email", "new@example.test", "", "incorrect-12345", "", "", token); !errors.Is(err, usecase.ErrLogin) {
+			t.Fatal("email changed without current password")
+		}
+		if _, err = a.Authenticate(ctx, "email", "new@example.test", "", password, "", "", ""); !errors.Is(err, usecase.ErrLogin) {
+			t.Fatal("email changed without session")
+		}
+		_, err = a.Authenticate(ctx, "email", "new@example.test", "", password, "", "", token)
+		must(err)
+		if current().Email != "new@example.test" || current().ID != owner {
+			t.Fatal("email not updated")
+		}
+		actor := usecase.GameActor{Memberships: map[string][]string{w: {"judge"}}}
+		_, err = g.SaveClub(usecase.WithPermissions(ctx, current()), actor, w, usecase.Club{Alias: "settings", Name: "Club"})
+		must(err)
+		cid := current().ClubID
+		successor, err := db.Register(ctx, w, "nextowner@example.test", "nextowner", "Member", []byte("salt"), []byte("digest"), false)
+		must(err)
+		leave := func(id string) error {
+			return a.Change(usecase.WithPermissions(ctx, current()), usecase.Change{Scope: "club", Target: cid, Action: "leave", Player: id})
+		}
+		for _, id := range []string{"", owner, successor} {
+			if leave(id) == nil {
+				t.Fatal("ineligible transfer")
+			}
+		}
+		_, err = pool.Exec(ctx, "UPDATE players SET club_id=$1 WHERE id=$2", cid, successor)
+		must(err)
+		_, err = pool.Exec(ctx, "UPDATE accounts SET blocked=true WHERE player_id=$1", successor)
+		must(err)
+		if slices.Contains(current().Registered, successor) || leave(successor) == nil || !current().Clubs[cid] {
+			t.Fatal("blocked successor or lost club")
+		}
+		_, err = pool.Exec(ctx, "UPDATE accounts SET blocked=false WHERE player_id=$1", successor)
+		must(err)
+		must(leave(successor))
+		next, err := db.Permissions(ctx, w, usecase.Identity{ID: successor})
+		must(err)
+		if !next.Clubs[cid] || current().ClubID != "" || current().Clubs[cid] {
+			t.Fatal("transfer incomplete")
+		}
+	})
+	t.Run("scoped permissions and retained history", func(t *testing.T) {
+		const w = "roles"
+		actor := usecase.GameActor{Memberships: map[string][]string{w: {"judge"}}}
+		a := usecase.NewAccess(db, w, "")
+		person := func(name string) string {
+			id, e := db.Register(ctx, w, name+"@example.test", name, name, []byte("salt"), []byte("digest"), name == "root")
+			must(e)
+			return id
+		}
+		root, owner, mod, other, guest := person("root"), person("owner"), person("moderator"), person("other"), person("guest")
+		as := func(id string) context.Context {
+			p, e := db.Permissions(ctx, w, usecase.Identity{ID: id, Admin: id == root})
+			must(e)
+			return usecase.WithPermissions(ctx, p)
+		}
+		club := func(id, name string) string {
+			_, e := g.SaveClub(as(id), actor, w, usecase.Club{Alias: name, Name: name})
+			must(e)
+			var target string
+			must(pool.QueryRow(ctx, "SELECT id FROM clubs WHERE workspace=$1 AND alias=$2", w, name).Scan(&target))
+			return target
+		}
+		cid, foreign := club(owner, "localclub"), club(other, "awayclub")
+		event := func(club, kind string) string {
+			id, e := g.CreateEvent(ctx, actor, w, usecase.Event{Name: "Winter", Kind: kind, Method: "sum", ClubID: club})
+			must(e)
+			return id
+		}
+		r1, r2, cup := event(cid, "ratings"), event(foreign, "ratings"), event(cid, "tournaments")
+		_, err := pool.Exec(ctx, "UPDATE players SET club_id=$1 WHERE id=ANY($2::text[])", cid, []string{mod, guest})
+		must(err)
+		deny := func(err error) {
+			t.Helper()
+			if !errors.Is(err, usecase.ErrGameForbidden) {
+				t.Fatalf("expected forbidden, got %v", err)
+			}
+		}
+		req := usecase.Grant{Scope: "club", Target: cid, Label: "Judge", Player: mod, Permissions: []string{"staff", "play", "own", "log", "rating.finish"}}
+		assign := func(id string, r usecase.Grant) error { _, err := a.Configure(as(id), "assign", r); return err }
+		deny(assign(other, req))
+		must(assign(owner, req))
+		p := usecase.Rights(as(mod))
+		if !p.Event(r1, "play") || !p.Event(cup, "own") || !p.Event(r1, "finish") || p.Event(cup, "finish") || p.Event(r2, "play") || p.Event(r1, "settings") || p.CanReviewClub(cid) {
+			t.Fatal("rights escaped their scope")
+		}
+		if !p.GameAllowed(r1, 0, true, mod) || p.GameAllowed(r1, 0, true, other) {
+			t.Fatal("game ownership")
+		}
+		deny(assign(mod, req))
+		bad := req
+		bad.Player = owner
+		deny(assign(mod, bad))
+		bad.Player = guest
+		bad.Permissions = []string{"review"}
+		deny(assign(mod, bad))
+		bad.Permissions = []string{"play"}
+		must(assign(mod, bad))
+		t.Run("broadcast revocation", func(t *testing.T) {
+			operator := usecase.Grant{Scope: "tournament", Target: cup, Label: "Operator", Player: guest, Permissions: []string{"broadcast"}}
+			must(assign(owner, operator))
+			live, err := a.Studio(as(guest), cup, "read", "", "", usecase.StudioOptions{})
+			must(err)
+			_, err = a.Broadcast(ctx, live.Token)
+			must(err)
+			_, err = a.Configure(as(owner), "unassign", operator)
+			must(err)
+			if _, err := a.Broadcast(ctx, live.Token); !errors.Is(err, usecase.ErrGameNotFound) {
+				t.Fatal("broadcast link still active after revocation")
+			}
+			expiry := time.Now().Add(time.Hour)
+			operator.ExpiresAt = &expiry
+			must(assign(owner, operator))
+			fresh, err := a.Studio(as(guest), cup, "read", "", "", usecase.StudioOptions{})
+			must(err)
+			if fresh.Token == live.Token {
+				t.Fatal("old OBS token recycled")
+			}
+			// Simulate elapsed time without relying on sleeps.
+			_, err = pool.Exec(ctx, "UPDATE channels SET issued_at=now()-interval '2 hours' WHERE event_id=$1", cup)
+			must(err)
+			_, err = pool.Exec(ctx, "UPDATE delegations SET expires_at=now()-interval '1 hour' WHERE target=$1 AND player_id=$2", cup, guest)
+			must(err)
+			if _, err := a.Broadcast(ctx, fresh.Token); !errors.Is(err, usecase.ErrGameNotFound) {
+				t.Fatal("expired OBS link")
+			}
+			second := usecase.Grant{Scope: "club", Target: cid, Label: "Operator", Player: guest, Permissions: []string{"broadcast"}}
+			must(assign(owner, second))
+			reopened, err := a.Studio(as(guest), cup, "read", "", "", usecase.StudioOptions{})
+			must(err)
+			_, err = a.Broadcast(ctx, reopened.Token)
+			must(err)
+			_, err = a.Configure(as(owner), "unassign", usecase.Grant{Scope: "tournament", Target: cup, Player: guest})
+			must(err)
+			_, err = a.Broadcast(ctx, reopened.Token)
+			must(err)
+			must(assign(owner, bad))
+			if _, err := a.Broadcast(ctx, reopened.Token); !errors.Is(err, usecase.ErrGameNotFound) {
+				t.Fatal("broadcast survived removal of club broadcast permission")
+			}
+		})
+		for _, id := range []string{mod, guest, owner, root} {
+			full := usecase.Rights(as(id))
+			lean, e := db.RequestRights(ctx, w, full.Identity)
+			must(e)
+			full.Registered, full.Entries, full.Grants, full.Images, full.AliasAvailable = []string{}, []usecase.Change{}, []usecase.Grant{}, map[string]string{}, map[string]string{}
+			if !reflect.DeepEqual(full, lean) {
+				t.Fatal("request permissions differ from account rights")
+			}
+		}
+		_, err = a.Configure(as(owner), "saveTemplate", req)
+		must(err)
+		_, err = a.Configure(as(mod), "clubLog", req)
+		must(err)
+		_, err = a.Configure(as(other), "clubLog", req)
+		deny(err)
+		timed := req
+		timed.Player = guest
+		end := time.Now().Add(time.Hour)
+		timed.ExpiresAt = &end
+		must(assign(owner, timed))
+		_, err = pool.Exec(ctx, "UPDATE delegations SET expires_at=now()-interval '1 minute' WHERE player_id=$1", guest)
+		must(err)
+		if usecase.Rights(as(guest)).Event(r1, "play") {
+			t.Fatal("expired grant")
+		}
+		single := usecase.Grant{Scope: "rating", Target: r1, Label: "Review", Player: other, Permissions: []string{"edit"}, UntilFinish: true}
+		must(assign(owner, single))
+		must(a.SetRatingStatus(as(mod), r1, "finish"))
+		must(a.SetRatingStatus(as(owner), r1, "reopen"))
+		if usecase.Rights(as(other)).Has(r1, "edit") {
+			t.Fatal("revived expired grant")
+		}
+		single.Scope = "tournament"
+		single.Target = cup
+		single.Permissions = []string{"members"}
+		must(assign(owner, single))
+		_, err = a.Tournament(as(other), cup, "finish", 0, usecase.TournamentInput{})
+		deny(err)
+		_, err = a.Tournament(as(other), cup, "settings", 0, usecase.TournamentInput{})
+		deny(err)
+		site := usecase.Grant{Scope: "site", Target: "site", Label: "Sport", Player: guest, Permissions: []string{"annul"}}
+		deny(assign(owner, site))
+		must(assign(root, site))
+		_, err = a.Admin(as(guest), usecase.AdminCommand{Action: "block", Target: mod})
+		deny(err)
+		_, err = a.Admin(as(guest), usecase.AdminCommand{Action: "list"})
+		must(err)
+		game, e := g.CreateInEvent(as(mod), actor, w, false, false, r1)
+		must(e)
+		seat := 1
+		game, e = g.Apply(as(mod), actor, w, game.ID, game.Revision, judge.Command{Type: "rename", ID: &seat, ProfileID: guest})
+		must(e)
+		game, e = g.Apply(as(mod), actor, w, game.ID, game.Revision, judge.Command{Type: "outcome", TextValue: &winner})
+		must(e)
+		if !a.CanPlay(as(mod), game.ID) || a.CanPlay(as(other), game.ID) {
+			t.Fatal("wrong editor")
+		}
+		cmd := usecase.AdminCommand{Action: "exclude", Target: game.ID, Revision: game.Revision}
+		if _, err = a.Admin(as(guest), cmd); !errors.Is(err, usecase.ErrReason) {
+			t.Fatal("no reason")
+		}
+		cmd.Reason = "test game"
+		_, err = a.Admin(as(mod), cmd)
+		deny(err)
+		_, err = a.Admin(as(guest), cmd)
+		must(err)
+		check := func(expected int, archive bool) {
+			dir, err := g.Directory(ctx, actor, w)
+			must(err)
+			i := slices.IndexFunc(dir.Players, func(p usecase.Profile) bool { return p.ID == guest })
+			if i < 0 || dir.Players[i].Stats.Games != expected {
+				t.Fatal("incorrect player stats", expected)
+			}
+			games, err := db.ListGames(ctx, w)
+			must(err)
+			if len(games) != 1 || games[0].Archived != archive || games[0].EventName != "Winter" || games[0].ClubName != "localclub" {
+				t.Fatal("lost game or labels")
+			}
+		}
+		check(0, false)
+		cmd.Action = "include"
+		cmd.Revision++
+		cmd.Reason = "verified"
+		_, err = a.Admin(as(guest), cmd)
+		must(err)
+		check(1, false)
+		_, err = g.CreateInEvent(as(mod), actor, w, false, false, r1)
+		must(err)
+		must(a.Delete(as(owner), "event", r1))
+		check(1, true)
+		if a.CanPlay(as(owner), game.ID) {
+			t.Fatal("editable archive")
+		}
+		_, err = a.Admin(as(root), usecase.AdminCommand{Action: "restoreEvent", Target: r1})
+		must(err)
+		must(a.Change(as(mod), usecase.Change{Scope: "club", Action: "leave", Target: cid}))
+		if usecase.Rights(as(mod)).Event(r1, "play") {
+			t.Fatal("permissions survived departure")
+		}
+		must(a.Delete(as(owner), "club", cid))
+		check(1, true)
+		_, err = pool.Exec(ctx, `UPDATE events SET tournament='{"Settings":{"Hidden":true}}' WHERE id=$1`, r1)
+		must(err)
+		games, err := db.ListGames(ctx, w)
+		must(err)
+		if len(games) != 0 {
+			t.Fatal("hidden games published on deletion")
+		}
+		for _, act := range []string{"promote", "demote"} {
+			_, err = a.Admin(as(root), usecase.AdminCommand{Action: act, Target: guest})
+			must(err)
+			if act == "promote" {
+				// A second administrator must not prevent the next API startup.
+				must(db.EnsureGamesSchema(ctx))
+				var count int
+				must(pool.QueryRow(ctx, "SELECT count(*) FROM accounts WHERE workspace=$1 AND admin", w).Scan(&count))
+				if count != 2 {
+					t.Fatal("restart changed administrators")
+				}
+			}
+		}
+		if usecase.Rights(as(guest)).Site("annul") {
+			t.Fatal("demoted administrator retained site privileges")
+		}
+	})
+	t.Run("concurrent club creation", func(t *testing.T) {
+		id, err := db.Register(ctx, "two", "race@example.test", "race", "Race", []byte("salt"), []byte("digest"), false)
+		must(err)
+		user := usecase.WithPermissions(ctx, usecase.Permissions{Identity: usecase.Identity{ID: id}})
+		results := make(chan error, 2)
+		for _, alias := range []string{"alpha", "beta"} {
+			go func() {
+				_, err := g.SaveClub(user, actor, "two", usecase.Club{Alias: alias, Name: alias})
+				results <- err
+			}()
+		}
+		var successes int
+		for range 2 {
+			if err := <-results; err == nil {
+				successes++
+			} else if !errors.Is(err, usecase.ErrClubMembership) {
+				t.Fatal(err)
+			}
+		}
+		dir, err := g.Directory(ctx, actor, "two")
+		must(err)
+		if successes != 1 || len(dir.Clubs) != 1 || dir.Players[0].ClubID != dir.Clubs[0].ID {
+			t.Fatal("inconsistent membership")
 		}
 	})
 }

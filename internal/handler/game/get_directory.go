@@ -16,10 +16,17 @@ func (s *Service) GetDirectory(ctx context.Context, q *v.GetDirectoryRequest) (*
 		result.Players = append(result.Players, &v.PlayerProfile{Id: p.ID, Alias: p.Alias, Name: p.Name, City: p.City, ClubId: p.ClubID, Stats: standing(p.Stats)})
 	}
 	for _, c := range data.Clubs {
-		result.Clubs = append(result.Clubs, &v.ClubProfile{Id: c.ID, Alias: c.Alias, Name: c.Name, City: c.City, Description: c.Description, OwnerId: c.OwnerID})
+		result.Clubs = append(result.Clubs, &v.ClubProfile{Id: c.ID, Alias: c.Alias, Name: c.Name, City: c.City, Description: c.Description, Address: c.Address, Telegram: c.Telegram, Vk: c.VK, OwnerId: c.OwnerID})
 	}
 	for _, e := range data.Events {
-		item := &v.Event{Id: e.ID, Name: e.Name, Kind: e.Kind, Method: e.Method, ClubId: e.ClubID, Minimum: int32(e.Minimum), Rounds: int32(e.Rounds), Roster: e.Roster}
+		item := &v.Event{Id: e.ID, Name: e.Name, Kind: e.Kind, Method: e.Method, ClubId: e.ClubID, CiEnabled: e.CiEnabled, Rounds: int32(e.Rounds), Roster: e.Roster, Closed: e.Closed}
+		if e.Kind == "tournaments" {
+			settings := e.Tournament.Settings
+			item.City, item.StartDate, item.Days = settings.City, settings.Date, int32(settings.Days)
+			for _, stage := range e.Tournament.Stages {
+				item.PlannedRounds += int32(stage.Rounds)
+			}
+		}
 		for _, row := range e.Standings {
 			item.Standings = append(item.Standings, standing(row))
 		}

@@ -36,6 +36,10 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if databaseURL == "" {
 		return errors.New("DATABASE_URL is required")
 	}
+	club := os.Getenv("MAFIA_LOCAL_JUDGE_CLUB")
+	if club == "" {
+		return errors.New("MAFIA_LOCAL_JUDGE_CLUB is required")
+	}
 	database, err := repository.Open(ctx, databaseURL)
 	if err != nil {
 		return err
@@ -46,12 +50,8 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	}
 
 	getServiceStatus := usecase.NewGetServiceStatus(database)
-	club := os.Getenv("MAFIA_LOCAL_JUDGE_CLUB")
-	actor := usecase.GameActor{}
-	if club != "" {
-		// Workspace storage is accessed only after the per-request gRPC authorization check.
-		actor.Memberships = map[string][]string{club: {"judge"}}
-	}
+	// Workspace storage is accessed only after the per-request gRPC authorization check.
+	actor := usecase.GameActor{Memberships: map[string][]string{club: {"judge"}}}
 	access := usecase.NewAccess(database, club, os.Getenv("MAFIA_ADMIN_TOKEN"))
 	games := gamehandler.New(usecase.NewGames(database), actor, club, access)
 
@@ -94,6 +94,8 @@ func run(ctx context.Context, logger *slog.Logger) error {
 		Addr:              httpAddr,
 		Handler:           http.NewCrossOriginProtection().Handler(routes),
 		ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       time.Minute,
 	}
 	done := make(chan error, 2)

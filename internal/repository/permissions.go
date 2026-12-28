@@ -7,16 +7,35 @@ import (
 )
 
 func (d *Database) Permissions(ctx context.Context, w string, u usecase.Identity) (usecase.Permissions, error) {
-	p := usecase.Permissions{Identity: u, Referee: map[string]int{}, AliasAvailable: map[string]string{}, ClubJudge: map[string]bool{}, Organizer: map[string]bool{}, Clubs: map[string]bool{}, Manage: map[string]bool{}, Judge: map[string]bool{}, Operator: map[string]bool{}, Images: map[string]string{}, Entries: []usecase.Change{}, Registered: []string{}}
-	rows, err := d.pool.Query(ctx, `SELECT 'club',id,'' FROM active_clubs WHERE workspace=$1 AND (owner_id=$2 OR $3)
+	return permissions(ctx, d.pool, w, u, accountView)
+}
+
+// RequestRights skips UI-only metadata and grants for other users on the game command path.
+func (d *Database) RequestRights(ctx context.Context, w string, u usecase.Identity) (usecase.Permissions, error) {
+	return permissions(ctx, d.pool, w, u, requestView)
+}
+
+type permissionView int
+
+const (
+	requestView    permissionView = iota
+	delegationView                // Review existing grants in the same transaction before replacing them.
+	accountView
+)
+
+func permissions(ctx context.Context, db querier, w string, u usecase.Identity, view permissionView) (usecase.Permissions, error) {
+	children := map[string]map[string]string{}
+	p := usecase.Permissions{Extra: map[string][]string{}, Grants: []usecase.Grant{}, Identity: u, Referee: map[string]int{}, AliasAvailable: map[string]string{}, ClubJudge: map[string]bool{}, Organizer: map[string]bool{}, Clubs: map[string]bool{}, Manage: map[string]bool{}, Judge: map[string]bool{}, Operator: map[string]bool{}, Images: map[string]string{}, Entries: []usecase.Change{}, Registered: []string{}}
+	rows, err := db.Query(ctx, `SELECT 'club',id,'' FROM active_clubs WHERE workspace=$1 AND (owner_id=$2 OR $3)
  UNION ALL SELECT e.kind,e.id,e.club_id FROM active_events e JOIN active_clubs c ON c.id=e.club_id WHERE e.workspace=$1 AND (c.owner_id=$2 OR $3)
+ UNION ALL SELECT 'child_'||e.kind,e.id,e.club_id FROM active_events e WHERE e.workspace=$1 AND e.club_id IN(SELECT target FROM delegations WHERE workspace=$1 AND scope='club' AND player_id=$2)
  UNION ALL SELECT 'club_judge',club_id,'' FROM players WHERE workspace=$1 AND id=$2 AND club_judge AND club_id IS NOT NULL
  UNION ALL SELECT 'judge',e.id,'' FROM active_events e JOIN players p ON p.club_id=e.club_id AND p.workspace=e.workspace WHERE e.workspace=$1 AND e.kind='ratings' AND p.id=$2 AND p.club_judge
  UNION ALL SELECT s.role,s.event_id,'' FROM event_staff s JOIN active_events e ON e.id=s.event_id WHERE e.workspace=$1 AND s.player_id=$2
  UNION ALL SELECT 'referee',id,tournament->'Judges'->>$2 FROM active_events WHERE workspace=$1 AND tournament->'Judges' ? $2
- UNION ALL SELECT 'cooldown',id,to_char(alias_available_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM players WHERE workspace=$1 AND id=$2 AND alias_available_at>now()
- UNION ALL SELECT 'cooldown',id,to_char(alias_available_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM active_clubs WHERE workspace=$1 AND owner_id=$2 AND alias_available_at>now()
- UNION ALL SELECT 'image',scope||':'||target,version FROM media WHERE workspace=$1`, w, u.ID, u.Admin)
+ UNION ALL SELECT 'cooldown',id,to_char(alias_available_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM players WHERE $4 AND workspace=$1 AND id=$2 AND alias_available_at>now()
+ UNION ALL SELECT 'cooldown',id,to_char(alias_available_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM active_clubs WHERE $4 AND workspace=$1 AND owner_id=$2 AND alias_available_at>now()
+ UNION ALL SELECT 'image',scope||':'||target,version FROM media WHERE $4 AND workspace=$1`, w, u.ID, u.Admin, view == accountView)
 	if err != nil {
 		return p, err
 	}
@@ -27,6 +46,11 @@ func (d *Database) Permissions(ctx context.Context, w string, u usecase.Identity
 			return p, err
 		}
 		switch kind {
+		case "child_ratings", "child_tournaments":
+			if children[detail] == nil {
+				children[detail] = map[string]string{}
+			}
+			children[detail][id] = kind[6 : len(kind)-1]
 		case "club_judge":
 			p.ClubJudge[id] = true
 		case "referee":
@@ -52,10 +76,17 @@ func (d *Database) Permissions(ctx context.Context, w string, u usecase.Identity
 	if rows.Err() != nil || u.ID == "" {
 		return p, rows.Err()
 	}
-	rows, err = d.pool.Query(ctx, `SELECT scope,target,player_id,status,'' FROM applications WHERE workspace=$1 AND scope='club' AND target IN (SELECT id FROM active_clubs)
+	if err = loadGrants(ctx, db, w, &p, children, view); err != nil {
+		return p, err
+	}
+	if view != accountView {
+		return p, nil
+	}
+	includeRegistered := len(p.Extra) > 0 || u.Admin || len(p.Clubs) > 0 || len(p.Organizer) > 0 || len(p.Judge) > 0
+	rows, err = db.Query(ctx, `SELECT scope,target,player_id,status,'' FROM applications WHERE workspace=$1 AND scope='club' AND target IN (SELECT id FROM active_clubs)
  UNION ALL SELECT 'club',club_id,id,'assigned','judge' FROM players WHERE workspace=$1 AND club_id IS NOT NULL AND club_judge
  UNION ALL SELECT CASE e.kind WHEN 'ratings' THEN 'rating' ELSE 'tournament' END,s.event_id,s.player_id,'assigned',s.role FROM event_staff s JOIN active_events e ON e.id=s.event_id WHERE e.workspace=$1
- UNION ALL SELECT 'registered','',player_id,'','' FROM accounts a WHERE workspace=$1 AND EXISTS(SELECT FROM players p WHERE p.id=a.player_id AND p.merged_into IS NULL)`, w)
+ UNION ALL SELECT 'registered','',player_id,'','' FROM accounts a WHERE $2 AND workspace=$1 AND NOT a.blocked AND EXISTS(SELECT FROM players p WHERE p.id=a.player_id AND p.merged_into IS NULL)`, w, includeRegistered)
 	if err != nil {
 		return p, err
 	}
@@ -66,12 +97,10 @@ func (d *Database) Permissions(ctx context.Context, w string, u usecase.Identity
 			return p, err
 		}
 		if c.Scope == "registered" {
-			if u.Admin || len(p.Clubs) > 0 || len(p.Organizer) > 0 || len(p.Judge) > 0 {
-				p.Registered = append(p.Registered, c.Player)
-			}
+			p.Registered = append(p.Registered, c.Player)
 			continue
 		}
-		if c.Player == u.ID || (c.Scope == "club" && p.CanReviewClub(c.Target)) || (c.Scope == "tournament" && (p.CanOrganize(c.Target) || p.Judge[c.Target])) || (c.Scope == "rating" && (p.Manage[c.Target] || p.Judge[c.Target])) {
+		if c.Player == u.ID || c.Role != "" && p.CanDelegate(c.Scope, c.Target) || (c.Scope == "club" && p.CanReviewClub(c.Target)) || (c.Scope == "tournament" && (p.CanOrganize(c.Target) || p.Judge[c.Target])) || (c.Scope == "rating" && (p.Manage[c.Target] || p.Judge[c.Target])) {
 			p.Entries = append(p.Entries, c)
 		}
 	}
@@ -93,7 +122,7 @@ func (d *Database) ChangeAccess(ctx context.Context, w string, c usecase.Change)
 	if !ok {
 		return usecase.ErrEntry
 	}
-	if c.Action == "grant" && c.Role == "judge" {
+	if c.Action == "grant" || c.Action == "revoke" {
 		var owner bool
 		err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM active_clubs c WHERE c.workspace=$1 AND c.owner_id=$2 AND
  (($3='club' AND c.id=$4) OR ($3<>'club' AND c.id=(SELECT club_id FROM active_events WHERE id=$4))) FOR SHARE)`, w, c.Player, c.Scope, c.Target).Scan(&owner)
@@ -119,9 +148,6 @@ func (d *Database) ChangeAccess(ctx context.Context, w string, c usecase.Change)
 		_, err = tx.Exec(ctx, "INSERT INTO event_staff VALUES($1,$2,$3) ON CONFLICT DO NOTHING", c.Target, c.Player, c.Role)
 	case "revoke":
 		_, err = tx.Exec(ctx, "DELETE FROM event_staff WHERE event_id=$1 AND player_id=$2 AND role=$3", c.Target, c.Player, c.Role)
-		if err == nil && c.Role == "operator" {
-			_, err = tx.Exec(ctx, "DELETE FROM channels WHERE event_id=$1", c.Target)
-		}
 	case "withdraw":
 		_, err = tx.Exec(ctx, `DELETE FROM applications WHERE workspace=$1 AND scope=$2 AND target=$3 AND player_id=$4 AND status='pending'`, w, c.Scope, c.Target, c.Player)
 	case "apply":

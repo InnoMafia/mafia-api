@@ -63,6 +63,11 @@ func New(ctx context.Context, rpc *grpc.Server, conn *grpc.ClientConn, getServic
 	}); ok {
 		mux.HandleFunc("GET /api/v1/images/{version}", files.Image)
 	}
+	if feeds, ok := games.(interface {
+		BroadcastSocket(http.ResponseWriter, *http.Request)
+	}); ok {
+		mux.HandleFunc("GET /api/v1/broadcast/live", feeds.BroadcastSocket)
+	}
 	mux.Handle("/api/", http.MaxBytesHandler(gateway, 3<<20))
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

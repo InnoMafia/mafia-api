@@ -51,16 +51,20 @@ func (s *Service) Authorize(ctx context.Context, req any, info *grpc.UnaryServer
 	case *v.AuthenticateRequest, *v.ReadBroadcastRequest, *v.GetDirectoryRequest:
 		return next(ctx, req)
 	}
-	p, err := s.access.Current(ctx, session(ctx))
+	_, account := req.(*v.GetAccountRequest)
+	p, err := s.access.Current(ctx, session(ctx), account)
 	if err != nil {
 		return nil, apiError(err)
 	}
 	ctx = usecase.WithPermissions(ctx, p)
 	switch req.(type) {
-	case *v.TournamentRequest, *v.ListGamesRequest:
-		return next(ctx, req)
-	}
-	if _, ok := req.(*v.GetAccountRequest); ok {
+	case *v.TournamentRequest:
+		out, err := next(ctx, req)
+		if q := req.(*v.TournamentRequest); err == nil && q.Action != "read" {
+			s.feeds.notify(q.EventId)
+		}
+		return out, err
+	case *v.GetAccountRequest, *v.ListGamesRequest:
 		return next(ctx, req)
 	}
 	denied := apiError(usecase.ErrGameForbidden)
@@ -70,36 +74,55 @@ func (s *Service) Authorize(ctx context.Context, req any, info *grpc.UnaryServer
 	allowed := false
 	switch q := req.(type) {
 	case *v.AdminRequest:
-		allowed = p.Admin
+		allowed = true // per-action checks in Access.Admin
 	case *v.DeleteClubRequest:
 		allowed = p.Clubs[q.Id]
 	case *v.DeleteEventRequest:
-		allowed = p.CanOrganize(q.Id)
+		allowed = p.Event(q.Id, "delete")
 	case *v.SaveClubRequest:
-		allowed = q.Id == "" || p.Clubs[q.Id]
+		allowed = q.Id == "" || p.Club(q.Id, "settings")
 	case *v.SavePlayerRequest:
 		allowed = p.CanManagePlayer(q.Id, q.ClubId)
 	case *v.CreateEventRequest:
 		if q.Id != "" {
-			allowed = p.CanOrganize(q.Id)
+			allowed = p.Event(q.Id, "settings")
 		} else {
-			allowed = p.Clubs[q.ClubId] || (q.Kind == "ratings" && p.ClubJudge[q.ClubId])
+			allowed = q.Kind == "ratings" && p.Club(q.ClubId, "rating.create") || q.Kind == "tournaments" && p.Club(q.ClubId, "tournament.create")
 		}
+	case *v.SetRatingStatusRequest:
+		allowed = p.Event(q.EventId, "finish")
 	case *v.PublishRoundRequest:
-		allowed = p.CanOrganize(q.EventId)
+		allowed = p.Event(q.EventId, "generate")
 	case *v.CreateGameRequest:
-		allowed = p.Judge[q.EventId]
+		allowed = p.Event(q.EventId, "play")
 	case *v.GetGameRequest:
 		allowed = p.Admin || s.access.CanPlay(ctx, q.Id)
 	case *v.ApplyGameCommandRequest:
 		allowed = p.Admin || s.access.CanPlay(ctx, q.Id)
 	case *v.DeleteGameRequest:
-		allowed = p.Admin || s.access.CanPlay(ctx, q.Id)
-	case *v.UploadImageRequest, *v.ManageAccessRequest, *v.StudioRequest:
+		game, err := s.games.Get(ctx, s.actor, s.club, q.Id)
+		allowed = err == nil && game.State.Outcome == nil && s.access.CanPlay(ctx, q.Id)
+	case *v.SyncSpeechClockRequest, *v.UploadImageRequest, *v.ManageAccessRequest, *v.StudioRequest:
 		allowed = true // checked against the requested object in Access
 	}
 	if !allowed {
 		return nil, denied
 	}
-	return next(ctx, req)
+	out, err := next(ctx, req)
+	if err == nil {
+		switch cmd := req.(type) {
+		case *v.StudioRequest:
+			if cmd.Action == "read" || cmd.Action == "preview" {
+				return out, nil
+			}
+			s.feeds.notify(cmd.EventId)
+		case *v.ApplyGameCommandRequest:
+			if updated, ok := out.(*v.ApplyGameCommandResponse); ok {
+				s.feeds.notify(updated.GetGame().GetState().GetFields()["eventId"].GetStringValue())
+			}
+		case *v.SyncSpeechClockRequest, *v.ManageAccessRequest, *v.UploadImageRequest, *v.DeleteEventRequest, *v.DeleteClubRequest:
+			s.feeds.notify("")
+		}
+	}
+	return out, err
 }

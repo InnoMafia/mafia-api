@@ -18,6 +18,7 @@ var ErrLogin = errors.New("Неверная почта или пароль")
 var ErrAttempts = errors.New("Слишком много попыток. Попробуйте через минуту")
 
 type AccessStore interface {
+	UpdateEmail(context.Context, string, Identity, string, []byte) error
 	Admin(context.Context, string, AdminCommand) (map[string]any, error)
 	DeleteEntry(context.Context, string, string, string, Identity) error
 	LeaveClub(context.Context, string, string, string, string) error
@@ -27,16 +28,25 @@ type AccessStore interface {
 	Logout(context.Context, []byte) error
 	Identify(context.Context, string, []byte) (Identity, error)
 	Permissions(context.Context, string, Identity) (Permissions, error)
-	GameEvent(context.Context, string, string) (string, error)
+	RequestRights(context.Context, string, Identity) (Permissions, error)
+	TournamentStore
+	SetRatingClosed(context.Context, string, string, bool) error
+	Configure(context.Context, string, string, Grant) (map[string]any, error)
 	ChangeAccess(context.Context, string, Change) error
 	StoreMedia(context.Context, string, string, string, []byte) error
 	Media(context.Context, string, string) ([]byte, error)
-	Channel(context.Context, string, string, string, string, string) (Channel, error)
+	Channel(context.Context, string, string, string, string, string, StudioOptions) (Channel, error)
+	SetClock(context.Context, string, string, SpeechClock) error
+	Clock(context.Context, string) (*SpeechClock, error)
+	NextLiveGame(context.Context, string, string, int, int) (string, error)
+	BroadcastNames(context.Context, string, []string) (map[string]string, error)
 	Live(context.Context, string, string) (Channel, error)
 	GetGame(context.Context, string, string) (GameRecord, error)
+	PlayerEventGames(context.Context, string, string, string) ([]GameRecord, error)
 }
 
 type Identity struct {
+	Email  string `json:"email,omitempty"`
 	ID     string `json:"id"`
 	Alias  string `json:"alias"`
 	ClubID string `json:"clubId"`
@@ -50,6 +60,9 @@ type Change struct {
 	Action string `json:"status"`
 }
 type Permissions struct {
+	Extra  map[string][]string `json:"permissions"`
+	Grants []Grant             `json:"grants"`
+
 	AliasAvailable map[string]string `json:"aliasAvailable"`
 	Identity
 	ClubJudge  map[string]bool   `json:"clubJudge"`
@@ -85,14 +98,24 @@ func (a *Access) Authenticate(ctx context.Context, action, email, alias, passwor
 	if a.workspace == "" || parseErr != nil || address.Address != email || len(email) > 254 || utf8.RuneCountInString(password) < 10 || utf8.RuneCountInString(password) > 128 {
 		return "", ErrLogin
 	}
+	var user Identity
+	lookup := email
+	if action == "email" {
+		var err error
+		user, err = a.db.Identify(ctx, a.workspace, digest(previous))
+		if err != nil || user.ID == "" {
+			return "", ErrLogin
+		}
+		lookup = user.Email
+	}
 	a.mu.Lock()
 	if time.Now().After(a.reset) {
 		a.reset = time.Now().Add(time.Minute)
 		a.attempts = map[string]int{}
 	}
-	a.attempts[email]++
+	a.attempts[lookup]++
 	a.attempts[""]++
-	limited := a.attempts[email] > 10 || a.attempts[""] > 100
+	limited := a.attempts[lookup] > 10 || a.attempts[""] > 100
 	a.mu.Unlock()
 	if limited {
 		return "", ErrAttempts
@@ -116,12 +139,18 @@ func (a *Access) Authenticate(ctx context.Context, action, email, alias, passwor
 			return "", errHash
 		}
 		id, err = a.db.Register(ctx, a.workspace, email, alias, name, salt, hash, admin)
-	case "login":
+	case "login", "email":
 		var salt, expected []byte
-		id, salt, expected, err = a.db.Password(ctx, a.workspace, email)
+		id, salt, expected, err = a.db.Password(ctx, a.workspace, lookup)
 		actual, hashErr := pbkdf2.Key(sha256.New, password, salt, 600000, 32)
 		if hashErr != nil || err != nil || subtle.ConstantTimeCompare(actual, expected) != 1 {
 			return "", ErrLogin
+		}
+		if action == "email" {
+			if id != user.ID {
+				return "", ErrLogin
+			}
+			return previous, a.db.UpdateEmail(WithPermissions(ctx, Permissions{Identity: user}), a.workspace, user, email, digest(previous))
 		}
 	default:
 		return "", ErrEntry
@@ -142,7 +171,7 @@ func Rights(ctx context.Context) Permissions {
 	p, _ := ctx.Value(permissionKey{}).(Permissions)
 	return p
 }
-func (a *Access) Current(ctx context.Context, token string) (Permissions, error) {
+func (a *Access) Current(ctx context.Context, token string, includeAccount bool) (Permissions, error) {
 	var who Identity
 	if token != "" {
 		var err error
@@ -151,12 +180,18 @@ func (a *Access) Current(ctx context.Context, token string) (Permissions, error)
 			return Permissions{}, err
 		}
 	}
-	return a.db.Permissions(ctx, a.workspace, who)
+	if includeAccount {
+		return a.db.Permissions(ctx, a.workspace, who)
+	}
+	if who.ID == "" {
+		return Permissions{}, nil
+	}
+	return a.db.RequestRights(ctx, a.workspace, who)
 }
 func (a *Access) CanPlay(ctx context.Context, id string) bool {
 	g, err := a.db.GetGame(ctx, a.workspace, id)
 	p := Rights(ctx)
-	return err == nil && (p.Judge[g.State.EventID] || g.State.Table > 0 && p.Referee[g.State.EventID] == g.State.Table)
+	return err == nil && !g.State.Excluded && p.GameAllowed(g.State.EventID, g.State.Table, g.State.Outcome != nil, g.JudgeID)
 }
 func (a *Access) Change(ctx context.Context, c Change) error {
 	p := Rights(ctx)
@@ -165,7 +200,7 @@ func (a *Access) Change(ctx context.Context, c Change) error {
 	}
 	club := c.Scope == "club"
 	if c.Action == "grant" || c.Action == "revoke" {
-		if c.Action == "grant" && c.Role == "judge" && c.Player == p.ID {
+		if c.Player == p.ID {
 			return ErrGameForbidden
 		}
 		if !p.canAssign(c.Scope, c.Target, c.Role) {
@@ -181,6 +216,11 @@ func (a *Access) Change(ctx context.Context, c Change) error {
 	}
 	manager := p.CanReviewClub(c.Target)
 	switch c.Action {
+	case "kick":
+		if c.Player == "" || c.Player == p.ID || !p.Club(c.Target, "remove") {
+			return ErrGameForbidden
+		}
+		return a.db.LeaveClub(ctx, a.workspace, c.Target, c.Player, "")
 	case "leave":
 		return a.db.LeaveClub(ctx, a.workspace, c.Target, p.ID, c.Player)
 	case "withdraw":
@@ -200,12 +240,12 @@ func (a *Access) Change(ctx context.Context, c Change) error {
 	return a.db.ChangeAccess(ctx, a.workspace, c)
 }
 func (p Permissions) CanManagePlayer(id, club string) bool {
-	return p.Admin || (p.ID != "" && p.ID == id && club == p.ClubID)
+	return p.Site("profiles") || (p.ID != "" && p.ID == id && club == p.ClubID)
 }
 
 func (a *Access) Delete(ctx context.Context, scope, id string) error {
 	p := Rights(ctx)
-	if p.ID == "" || id == "" || !(scope == "club" && p.Clubs[id] || scope == "event" && p.CanOrganize(id)) {
+	if p.ID == "" || id == "" || !(scope == "club" && p.Clubs[id] || scope == "event" && p.Event(id, "delete")) {
 		return ErrGameForbidden
 	}
 	return a.db.DeleteEntry(ctx, a.workspace, scope, id, p.Identity)
@@ -213,7 +253,7 @@ func (a *Access) Delete(ctx context.Context, scope, id string) error {
 
 // Reviewing applications does not grant ownership or staff assignment rights.
 func (p Permissions) CanReviewClub(id string) bool {
-	return p.Clubs[id] || p.ClubJudge[id]
+	return p.Club(id, "review")
 }
 
 func (p Permissions) CanOrganize(event string) bool {
@@ -229,7 +269,7 @@ func (p Permissions) canAssign(scope, target, role string) bool {
 		if role == "organizer" {
 			return p.Manage[target]
 		}
-		return (role == "judge" || role == "operator") && p.CanOrganize(target)
+		return (role == "judge" || role == "operator") && p.Manage[target]
 	}
 	return false
 }

@@ -56,14 +56,21 @@ func (d *Database) Logout(ctx context.Context, token []byte) error {
 }
 func (d *Database) Identify(ctx context.Context, w string, token []byte) (usecase.Identity, error) {
 	var u usecase.Identity
-	err := d.pool.QueryRow(ctx, `SELECT a.player_id,p.alias,coalesce(p.club_id,''),a.admin FROM sessions s JOIN accounts a USING(player_id) JOIN players p ON p.id=a.player_id WHERE a.workspace=$1 AND s.digest=$2 AND s.expires_at>now() AND NOT a.blocked AND p.merged_into IS NULL`, w, token).Scan(&u.ID, &u.Alias, &u.ClubID, &u.Admin)
+	err := d.pool.QueryRow(ctx, `SELECT a.player_id,p.alias,coalesce(p.club_id,''),a.admin,a.email FROM sessions s JOIN accounts a USING(player_id) JOIN players p ON p.id=a.player_id WHERE a.workspace=$1 AND s.digest=$2 AND s.expires_at>now() AND NOT a.blocked AND p.merged_into IS NULL`, w, token).Scan(&u.ID, &u.Alias, &u.ClubID, &u.Admin, &u.Email)
 	if errors.Is(err, pgx.ErrNoRows) {
 		err = nil
 	}
 	return u, err
 }
-func (d *Database) GameEvent(ctx context.Context, w, id string) (string, error) {
-	var event string
-	err := d.pool.QueryRow(ctx, "SELECT event_id FROM active_games WHERE club_id=$1 AND id=$2 AND deleted_at IS NULL", w, id).Scan(&event)
-	return event, err
+func (d *Database) UpdateEmail(ctx context.Context, w string, user usecase.Identity, email string, session []byte) error {
+	tag, err := d.pool.Exec(ctx, `UPDATE accounts a SET email=$4 WHERE workspace=$1 AND player_id=$2 AND email=$3 AND NOT blocked
+ AND EXISTS(SELECT FROM sessions s WHERE s.player_id=a.player_id AND s.digest=$5 AND s.expires_at>now())
+ AND EXISTS(SELECT FROM players p WHERE p.id=a.player_id AND p.merged_into IS NULL)`, w, user.ID, user.Email, email, session)
+	if err != nil {
+		return directoryError(err)
+	}
+	if tag.RowsAffected() != 1 {
+		return usecase.ErrLogin
+	}
+	return nil
 }

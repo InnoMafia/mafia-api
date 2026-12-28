@@ -7,7 +7,7 @@ import (
 )
 
 func (s *Service) Admin(ctx context.Context, q *v.AdminRequest) (*v.AdminResponse, error) {
-	result, err := s.access.Admin(ctx, usecase.AdminCommand{Action: q.Action, Target: q.Target, Value: q.Value, Revision: int(q.Revision), Before: q.Before})
+	result, err := s.access.Admin(ctx, usecase.AdminCommand{Action: q.Action, Reason: q.Reason, Target: q.Target, Value: q.Value, Revision: int(q.Revision), Before: q.Before})
 	if err != nil {
 		return nil, apiError(err)
 	}

@@ -86,6 +86,9 @@
                     "type": "string",
                     "format": "int64"
                   },
+                  "reason": {
+                    "type": "string"
+                  },
                   "revision": {
                     "type": "integer",
                     "format": "int32"
@@ -231,6 +234,15 @@
                   "action": {
                     "type": "string"
                   },
+                  "expiresAt": {
+                    "type": "string"
+                  },
+                  "permissions": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
                   "playerId": {
                     "type": "string"
                   },
@@ -242,6 +254,9 @@
                   },
                   "target": {
                     "type": "string"
+                  },
+                  "untilFinish": {
+                    "type": "boolean"
                   }
                 }
               }
@@ -325,6 +340,69 @@
         }
       }
     },
+    "/api/v1/games/{id}/clock": {
+      "post": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_SyncSpeechClock",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "remainingMs": {
+                    "type": "integer",
+                    "format": "int32"
+                  },
+                  "running": {
+                    "type": "boolean"
+                  },
+                  "speaker": {
+                    "type": "integer",
+                    "format": "int32"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.SyncSpeechClockResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/studio": {
       "post": {
         "tags": [
@@ -340,6 +418,10 @@
                   "action": {
                     "type": "string"
                   },
+                  "channel": {
+                    "type": "integer",
+                    "format": "int32"
+                  },
                   "eventId": {
                     "type": "string"
                   },
@@ -348,6 +430,9 @@
                   },
                   "scene": {
                     "type": "string"
+                  },
+                  "settings": {
+                    "type": "object"
                   }
                 }
               }
@@ -526,6 +611,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "address": {
+                    "type": "string"
+                  },
                   "adminOverride": {
                     "type": "boolean"
                   },
@@ -542,6 +630,12 @@
                     "type": "string"
                   },
                   "name": {
+                    "type": "string"
+                  },
+                  "telegram": {
+                    "type": "string"
+                  },
+                  "vk": {
                     "type": "string"
                   }
                 }
@@ -666,6 +760,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "ciEnabled": {
+                    "type": "boolean"
+                  },
                   "clubId": {
                     "type": "string"
                   },
@@ -680,7 +777,8 @@
                   },
                   "minimum": {
                     "type": "integer",
-                    "format": "int32"
+                    "format": "int32",
+                    "deprecated": true
                   },
                   "name": {
                     "type": "string"
@@ -708,6 +806,61 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/mafia.game.v1.CreateEventResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ratings/{event_id}/status": {
+      "post": {
+        "tags": [
+          "GameService"
+        ],
+        "operationId": "GameService_SetRatingStatus",
+        "parameters": [
+          {
+            "name": "event_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/google.rpc.Status"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "A successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/mafia.game.v1.SetRatingStatusResponse"
                 }
               }
             }
@@ -1053,6 +1206,9 @@
       "mafia.game.v1.ClubProfile": {
         "type": "object",
         "properties": {
+          "address": {
+            "type": "string"
+          },
           "alias": {
             "type": "string"
           },
@@ -1069,6 +1225,12 @@
             "type": "string"
           },
           "ownerId": {
+            "type": "string"
+          },
+          "telegram": {
+            "type": "string"
+          },
+          "vk": {
             "type": "string"
           }
         }
@@ -1101,8 +1263,21 @@
       "mafia.game.v1.Event": {
         "type": "object",
         "properties": {
+          "ciEnabled": {
+            "type": "boolean"
+          },
+          "city": {
+            "type": "string"
+          },
+          "closed": {
+            "type": "boolean"
+          },
           "clubId": {
             "type": "string"
+          },
+          "days": {
+            "type": "integer",
+            "format": "int32"
           },
           "id": {
             "type": "string"
@@ -1115,10 +1290,15 @@
           },
           "minimum": {
             "type": "integer",
-            "format": "int32"
+            "format": "int32",
+            "deprecated": true
           },
           "name": {
             "type": "string"
+          },
+          "plannedRounds": {
+            "type": "integer",
+            "format": "int32"
           },
           "roster": {
             "type": "array",
@@ -1135,6 +1315,9 @@
             "items": {
               "$ref": "#/components/schemas/mafia.game.v1.Standing"
             }
+          },
+          "startDate": {
+            "type": "string"
           }
         }
       },
@@ -1232,7 +1415,32 @@
       "mafia.game.v1.GameSummary": {
         "type": "object",
         "properties": {
+          "annulReason": {
+            "type": "string"
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "canAnnul": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "ciEnabled": {
+            "type": "boolean"
+          },
+          "clubName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Date of creation in RFC 3339 format."
+          },
           "eventId": {
+            "type": "string"
+          },
+          "eventName": {
             "type": "string"
           },
           "excluded": {
@@ -1380,7 +1588,7 @@
           "totalPoints": {
             "type": "number",
             "format": "double",
-            "description": "Victory and best move points plus the judge's bonus, less penalties."
+            "description": "Victory, best move and Ci points plus the judge's bonus, less penalties."
           }
         }
       },
@@ -1419,6 +1627,10 @@
             "type": "number",
             "format": "double"
           },
+          "ci": {
+            "type": "number",
+            "format": "double"
+          },
           "penalty": {
             "type": "number",
             "format": "double"
@@ -1432,6 +1644,9 @@
             "format": "double"
           }
         }
+      },
+      "mafia.game.v1.SetRatingStatusResponse": {
+        "type": "object"
       },
       "mafia.game.v1.Standing": {
         "type": "object",
@@ -1476,6 +1691,9 @@
             "type": "object"
           }
         }
+      },
+      "mafia.game.v1.SyncSpeechClockResponse": {
+        "type": "object"
       },
       "mafia.game.v1.TournamentResponse": {
         "type": "object",

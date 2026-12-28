@@ -38,7 +38,7 @@ func TestStandingRounding(t *testing.T) {
 	}
 }
 func TestTwoNamesakesAndGuest(t *testing.T) {
-	d := Directory{Players: []Profile{{ID: "a"}, {ID: "b"}}, Events: []Event{{ID: "one", Method: "sum"}, {ID: "two", Minimum: 2}}}
+	d := Directory{Players: []Profile{{ID: "a"}, {ID: "b"}}, Events: []Event{{ID: "one", Method: "sum"}, {ID: "two"}}}
 	red := "civilian"
 	state := judge.NewState()
 	state.EventID = "one"
@@ -54,7 +54,7 @@ func TestTwoNamesakesAndGuest(t *testing.T) {
 	pending.Outcome = nil
 	d.calculate([]GameRecord{{State: state}, {State: other}, {State: pending}})
 	rows := d.Events[0].Standings
-	if len(rows) != 2 || rows[0].PlayerID != "a" || rows[0].Score != 1 || rows[1].Wins != 0 || len(d.Events[1].Standings) != 0 || d.Players[0].Stats.Games != 2 {
+	if len(rows) != 2 || rows[0].PlayerID != "a" || rows[0].Score != 1 || rows[1].Wins != 0 || len(d.Events[1].Standings) != 2 || d.Players[0].Stats.Games != 2 {
 		t.Fatalf("%+v", d)
 	}
 }
