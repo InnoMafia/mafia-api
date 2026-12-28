@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"time"
 
 	"github.com/InnoMafia/mafia-api/internal/usecase/judge"
 )
@@ -23,10 +24,17 @@ func (a GameActor) canJudge(club string) bool {
 }
 
 type GameRecord struct {
-	ID       string
-	Number   int
-	Revision int
-	State    judge.State
+	CiEnabled                                 bool
+	CiStages                                  []Stage
+	ciSeat                                    int
+	ciPoints                                  float64
+	JudgeID, EventName, ClubName, AnnulReason string
+	Archived, Closed                          bool
+	CreatedAt                                 time.Time
+	ID                                        string
+	Number                                    int
+	Revision                                  int
+	State                                     judge.State
 }
 
 type PreviousSeating func() ([]judge.Player, error)
@@ -60,7 +68,11 @@ func (g *Games) List(ctx context.Context, actor GameActor, club string) ([]GameR
 	if !actor.canJudge(club) {
 		return nil, ErrGameForbidden
 	}
-	return g.repo.ListGames(ctx, club)
+	games, err := g.repo.ListGames(ctx, club)
+	if err == nil {
+		calculateCi(games, nil)
+	}
+	return games, err
 }
 
 func (g *Games) Get(ctx context.Context, actor GameActor, club, id string) (GameRecord, error) {

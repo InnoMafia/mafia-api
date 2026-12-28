@@ -29,6 +29,15 @@ func mergeProfiles(ctx context.Context, tx pgx.Tx, w, src, dst string) error {
 	if !valid {
 		return usecase.ErrAdminConflict
 	}
+	var losesClub bool
+	err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM active_clubs c JOIN players p ON p.id=$3
+      WHERE c.workspace=$1 AND c.owner_id=$2 AND p.club_id IS NOT NULL AND p.club_id<>c.id)`, w, src, dst).Scan(&losesClub)
+	if err != nil {
+		return err
+	}
+	if losesClub {
+		return usecase.ErrClubOwner
+	}
 	if conflict {
 		return usecase.ErrMergeConflict
 	}

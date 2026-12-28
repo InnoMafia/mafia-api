@@ -41,6 +41,12 @@ service GameService {
       body: "*"
     };
   }
+  rpc SyncSpeechClock(SyncSpeechClockRequest) returns (SyncSpeechClockResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/games/{id}/clock"
+      body: "*"
+    };
+  }
   rpc Studio(StudioRequest) returns (StudioResponse) {
     option (google.api.http) = {
       post: "/api/v1/studio"
@@ -77,6 +83,12 @@ service GameService {
   rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse) {
     option (google.api.http) = {
       post: "/api/v1/events"
+      body: "*"
+    };
+  }
+  rpc SetRatingStatus(SetRatingStatusRequest) returns (SetRatingStatusResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/ratings/{event_id}/status"
       body: "*"
     };
   }
@@ -182,6 +194,15 @@ message Game {
 }
 
 message GameSummary {
+  bool ci_enabled = 17;
+  bool archived = 11;
+  string event_name = 12;
+  string club_name = 13;
+  bool can_edit = 14;
+  bool can_annul = 15;
+  string annul_reason = 16;
+  // Date of creation in RFC 3339 format.
+  string created_at = 10;
   bool excluded = 8;
   int32 revision = 9;
   string id = 1;
@@ -200,7 +221,7 @@ message PlayerResult {
   string name = 2;
   string role = 3;
   double bonus = 4;
-  // Victory and best move points plus the judge's bonus, less penalties.
+  // Victory, best move and Ci points plus the judge's bonus, less penalties.
   double total_points = 5;
   ScoreDetails details = 6;
   string player_id = 7;
@@ -214,6 +235,7 @@ message ScoreDetails {
   double best_move = 2;
   double penalty = 3;
   double technical = 4;
+  double ci = 5;
 }
 
 message GetDirectoryRequest {}
@@ -240,6 +262,9 @@ message ClubProfile {
   string city = 4;
   string description = 5;
   string owner_id = 6;
+  string address = 7;
+  string telegram = 8;
+  string vk = 9;
 }
 
 message Event {
@@ -248,10 +273,16 @@ message Event {
   string kind = 3;
   string name = 4;
   string method = 5;
-  int32 minimum = 6;
+  int32 minimum = 6 [deprecated = true];
+  bool ci_enabled = 15;
   int32 rounds = 7;
   repeated Standing standings = 8;
   repeated string roster = 9;
+  bool closed = 10;
+  string city = 11;
+  string start_date = 12;
+  int32 days = 13;
+  int32 planned_rounds = 14;
 }
 
 message Standing {
@@ -285,6 +316,9 @@ message SaveClubRequest {
   string city = 4;
   string description = 5;
   bool admin_override = 6;
+  string address = 7;
+  string telegram = 8;
+  string vk = 9;
 }
 
 message SaveClubResponse {
@@ -308,13 +342,21 @@ message CreateEventRequest {
   string kind = 2;
   string name = 3;
   string method = 4;
-  int32 minimum = 5;
+  int32 minimum = 5 [deprecated = true];
+  bool ci_enabled = 7;
   string id = 6;
 }
 
 message CreateEventResponse {
   string id = 1;
 }
+
+message SetRatingStatusRequest {
+  string event_id = 1;
+  string action = 2;
+}
+
+message SetRatingStatusResponse {}
 
 message PublishRoundRequest {
   string event_id = 1;
@@ -339,6 +381,9 @@ message GetAccountResponse {
   google.protobuf.Struct data = 1;
 }
 message ManageAccessRequest {
+  repeated string permissions = 6;
+  string expires_at = 7;
+  bool until_finish = 8;
   string action = 1;
   string scope = 2;
   string target = 3;
@@ -356,11 +401,21 @@ message UploadImageRequest {
 message UploadImageResponse {
   google.protobuf.Struct data = 1;
 }
+message SyncSpeechClockRequest {
+  string id = 1;
+  int32 speaker = 2;
+  int32 remaining_ms = 3;
+  bool running = 4;
+}
+message SyncSpeechClockResponse {}
+
 message StudioRequest {
   string event_id = 1;
   string action = 2;
   string game_id = 3;
   string scene = 4;
+  int32 channel = 5;
+  google.protobuf.Struct settings = 6;
 }
 message StudioResponse {
   google.protobuf.Struct data = 1;
@@ -373,6 +428,7 @@ message ReadBroadcastResponse {
 }
 
 message AdminRequest {
+  string reason = 6;
   string action = 1;
   string target = 2;
   string value = 3;

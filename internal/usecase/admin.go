@@ -7,25 +7,51 @@ import (
 	"strings"
 )
 
+var ErrReason = errors.New("Укажите причину от 3 до 300 символов")
+
+func (p Permissions) AllowsAdmin(action string) bool {
+	if p.Admin {
+		return true
+	}
+	switch action {
+	case "list":
+		return len(p.Extra["site"]) > 0
+	case "include", "exclude":
+		return true // grant checked on the specific game inside the transaction
+	case "log":
+		return p.Site("log")
+	case "block", "unblock":
+		return p.Site("users")
+	case "restoreClub", "restoreEvent", "restoreGame":
+		return p.Site("restore")
+	case "transfer", "merge":
+		return p.Site(action)
+	case "result", "trashGame":
+		return p.Site("games")
+	}
+	return false
+}
+
 var ErrMergeConflict = errors.New("Профили совпадают за одним столом или в рассадке. Сначала устраните совпадение.")
 var ErrAdminConflict = errors.New("Проверьте выбранные записи и права. Обновите страницу и повторите действие.")
 
 type AdminCommand struct {
-	Action, Target, Value string
-	Revision              int
-	Before                int64
+	Action, Target, Value, Reason string
+	Revision                      int
+	Before                        int64
 }
 
 func (a *Access) Admin(ctx context.Context, c AdminCommand) (map[string]any, error) {
 	u := Rights(ctx)
-	if !u.Admin || u.ID == "" {
+	c.Reason = strings.TrimSpace(c.Reason)
+	if u.ID == "" || !u.AllowsAdmin(c.Action) {
 		return nil, ErrGameForbidden
 	}
 	if c.Action != "list" && c.Action != "log" && c.Target == "" {
 		return nil, ErrEntry
 	}
 	switch c.Action {
-	case "block", "demote", "merge":
+	case "block", "demote", "promote", "merge":
 		if c.Target == u.ID {
 			return nil, ErrAdminConflict
 		}
@@ -35,11 +61,22 @@ func (a *Access) Admin(ctx context.Context, c AdminCommand) (map[string]any, err
 		if err != nil || addr.Address != c.Value || len(c.Value) > 254 {
 			return nil, ErrEntry
 		}
+	case "restoreClub":
+		if c.Value != "" {
+			c.Value = normalize(c.Value)
+			if !aliasPattern.MatchString(c.Value) {
+				return nil, ErrEntry
+			}
+		}
 	case "result":
 		if c.Value != "civilian" && c.Value != "mafia" && c.Value != "draw" && c.Value != "" {
 			return nil, ErrEntry
 		}
-	case "list", "log", "promote", "unblock", "transfer", "restoreClub", "restoreEvent", "restoreGame", "include", "exclude", "trashGame":
+	case "include", "exclude":
+		if !validText(c.Reason, 3, 300) {
+			return nil, ErrReason
+		}
+	case "list", "log", "unblock", "transfer", "restoreEvent", "restoreGame", "trashGame":
 	default:
 		return nil, ErrEntry
 	}

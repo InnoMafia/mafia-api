@@ -200,12 +200,12 @@ func isBlack(role string) bool {
 }
 
 type Score struct {
-	Victory, BestMove, Bonus, Penalty, Technical float64
+	Victory, BestMove, Bonus, Penalty, Technical, Ci float64
 }
 
 func (score Score) Total() float64 {
 	points := score.Bonus - score.Penalty - score.Technical + score.Victory + score.BestMove
-	return math.Round(points*100) / 100
+	return math.Round(points*100)/100 + score.Ci
 }
 
 func (s *State) Score(player Player) Score {

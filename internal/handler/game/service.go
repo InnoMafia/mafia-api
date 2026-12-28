@@ -13,6 +13,7 @@ import (
 )
 
 type Service struct {
+	feeds  feedRegistry
 	access *usecase.Access
 	gamev1.UnimplementedGameServiceServer
 	games *usecase.Games
@@ -32,9 +33,10 @@ func apiError(err error) error {
 		return status.Error(codes.ResourceExhausted, err.Error())
 	case errors.Is(err, usecase.ErrAlias), errors.Is(err, usecase.ErrRound):
 		return status.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, usecase.ErrAliasCooldown), errors.Is(err, usecase.ErrAdminConflict), errors.Is(err, usecase.ErrMergeConflict):
+	case errors.Is(err, usecase.ErrClubMembership), errors.Is(err, usecase.ErrClubOwner),
+		errors.Is(err, usecase.ErrUnfinished), errors.Is(err, usecase.ErrAliasCooldown), errors.Is(err, usecase.ErrAdminConflict), errors.Is(err, usecase.ErrMergeConflict):
 		return status.Error(codes.FailedPrecondition, err.Error())
-	case errors.Is(err, usecase.ErrEntry):
+	case errors.Is(err, usecase.ErrReason), errors.Is(err, usecase.ErrEntry), errors.Is(err, usecase.ErrTelegram), errors.Is(err, usecase.ErrVK):
 		return status.Error(codes.InvalidArgument, err.Error())
 	case errors.Is(err, usecase.ErrGameForbidden):
 		return status.Error(codes.PermissionDenied, err.Error())

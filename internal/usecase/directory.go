@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"math"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -13,16 +14,22 @@ import (
 )
 
 var (
-	ErrAliasCooldown = errors.New("Alias можно менять раз в месяц")
-	ErrAlias         = errors.New("Этот адрес уже занят")
-	ErrEntry         = errors.New("Проверьте поля и выбранные записи")
-	ErrRound         = errors.New("Тур уже опубликован или номер тура изменился. Обновите страницу")
-	aliasPattern     = regexp.MustCompile("^[a-z0-9_]{3,24}$")
+	ErrClubMembership = errors.New("Игрок уже состоит в другом клубе")
+	ErrClubOwner      = errors.New("Сначала передайте клуб другому участнику или удалите клуб")
+	ErrAliasCooldown  = errors.New("Alias можно менять раз в месяц")
+	ErrAlias          = errors.New("Этот адрес уже занят")
+	ErrEntry          = errors.New("Проверьте поля и выбранные записи")
+	ErrTelegram       = errors.New("Укажите ссылку на Telegram в формате https://t.me/club")
+	ErrVK             = errors.New("Укажите ссылку на ВКонтакте в формате https://vk.com/club")
+	ErrRound          = errors.New("Тур уже опубликован или номер тура изменился. Обновите страницу")
+	ErrUnfinished     = errors.New("Сначала завершите незаконченные игры")
+	aliasPattern      = regexp.MustCompile("^[a-z0-9_]{3,24}$")
 )
 
 type Club struct {
 	AdminOverride                               bool
 	ID, Alias, Name, City, Description, OwnerID string
+	Address, Telegram, VK                       string
 }
 type Profile struct {
 	AdminOverride                 bool
@@ -30,9 +37,11 @@ type Profile struct {
 	Stats                         Standing
 }
 type Event struct {
+	Closed                         bool
 	Tournament                     Tournament `json:"-"`
 	ID, ClubID, Name, Kind, Method string
-	Minimum, Rounds                int
+	CiEnabled                      bool
+	Rounds                         int
 	Roster                         []string
 	Standings                      []Standing
 }
@@ -71,16 +80,54 @@ func normalize(alias string) string {
 	return strings.ToLower(strings.TrimPrefix(strings.TrimSpace(alias), "@"))
 }
 
+func socialLink(raw string, hosts ...string) (string, error) {
+	raw = strings.TrimSpace(raw)
+	if raw == "" {
+		return "", nil
+	}
+	if !strings.Contains(raw, "://") {
+		raw = "https://" + raw
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || !slices.Contains(hosts, strings.ToLower(u.Host)) || strings.Trim(u.Path, "/ ") == "" || strings.ContainsAny(raw, " \t\n\r") {
+		return "", ErrEntry
+	}
+	u.Scheme = "https"
+	if len(u.String()) > 512 {
+		return "", ErrEntry
+	}
+	return u.String(), nil
+}
+
 func (g *Games) SaveClub(ctx context.Context, a GameActor, w string, c Club) (string, error) {
 	r, err := g.directoryRepo(a, w)
 	if err != nil {
 		return "", err
+	}
+	if c.ID == "" {
+		user := Rights(ctx)
+		if user.ID == "" {
+			return "", ErrGameForbidden
+		}
+		if user.ClubID != "" {
+			return "", ErrClubMembership
+		}
 	}
 	c.AdminOverride = c.AdminOverride && Rights(ctx).Admin
 	c.Alias = normalize(c.Alias)
 	c.Name = strings.TrimSpace(c.Name)
 	c.City = strings.TrimSpace(c.City)
 	c.Description = strings.TrimSpace(c.Description)
+	c.Address = strings.TrimSpace(c.Address)
+	if !validText(c.Address, 0, 300) {
+		return "", ErrEntry
+	}
+	if c.Telegram, err = socialLink(c.Telegram, "t.me", "telegram.me", "www.t.me"); err != nil {
+		return "", ErrTelegram
+	}
+	if c.VK, err = socialLink(c.VK, "vk.com", "vk.ru", "www.vk.com", "www.vk.ru", "m.vk.com", "m.vk.ru"); err != nil {
+		return "", ErrVK
+	}
 	if !aliasPattern.MatchString(c.Alias) || !validText(c.Name, 1, 80) || !validText(c.City, 0, 80) || !validText(c.Description, 0, 1000) {
 		return "", ErrEntry
 	}
@@ -92,7 +139,7 @@ func (g *Games) SavePlayer(ctx context.Context, a GameActor, w string, p Profile
 	if err != nil {
 		return "", err
 	}
-	p.AdminOverride = p.AdminOverride && Rights(ctx).Admin
+	p.AdminOverride = p.AdminOverride && Rights(ctx).Site("profiles")
 	p.Alias = normalize(p.Alias)
 	p.Name = strings.TrimSpace(p.Name)
 	p.City = strings.TrimSpace(p.City)
@@ -108,12 +155,11 @@ func (g *Games) CreateEvent(ctx context.Context, a GameActor, w string, e Event)
 		return "", err
 	}
 	e.Name = strings.TrimSpace(e.Name)
-	if !validText(e.Name, 1, 100) || e.ClubID == "" || e.Minimum < 0 || !slices.Contains([]string{"ratings", "tournaments"}, e.Kind) || !slices.Contains([]string{"sum", "average", "weighted"}, e.Method) {
+	if !validText(e.Name, 1, 100) || e.ClubID == "" || !slices.Contains([]string{"ratings", "tournaments"}, e.Kind) || !slices.Contains([]string{"sum", "average", "weighted"}, e.Method) {
 		return "", ErrEntry
 	}
 	if e.Kind == "tournaments" {
 		e.Method = "sum"
-		e.Minimum = 0
 	}
 	return r.CreateEvent(ctx, w, e)
 }
@@ -176,26 +222,30 @@ func (g *Games) Directory(ctx context.Context, a GameActor, w string) (Directory
 	}
 	for i := range d.Events {
 		e := &d.Events[i]
-		if e.Kind != "tournaments" || e.Tournament.Version == 0 {
+		if e.Kind == "tournaments" {
+			e.Closed = e.Tournament.Closed
+		}
+		if e.Kind != "tournaments" {
 			continue
 		}
 		if e.Tournament.Settings.Hidden {
 			e.Standings = nil
 			continue
 		}
-		schedule := Schedule{Tournament: e.Tournament, Games: byEvent[e.ID]}
-		e.Standings, _ = schedule.results()
+		schedule := Schedule{EventID: e.ID, Tournament: e.Tournament, Games: byEvent[e.ID]}
+		schedule.bootstrap()
+		e.Standings, _ = schedule.standings()
 	}
 	return d, nil
 }
 
-func (s *Standing) add(pid string, score judge.Score) {
+func (s *Standing) add(pid string, score judge.Score, factor float64) {
 	s.PlayerID = pid
 	s.Games++
 	if score.Victory > 0 {
 		s.Wins++
 	}
-	s.Points += score.Total()
+	s.Points += score.Total() * factor
 }
 func (s *Standing) finish(method string) {
 	if s.Games == 0 {
@@ -217,25 +267,27 @@ func (d *Directory) calculate(games []GameRecord) {
 	for i, p := range d.Players {
 		all[p.ID] = &d.Players[i].Stats
 	}
-	byEvent := map[string]map[string]*Standing{}
+	byEvent := map[string]rankingRows{}
+	for _, e := range d.Events {
+		// Tournament stages, exclusions and snapshots are handled by Schedule.
+		if e.Kind != "tournaments" {
+			byEvent[e.ID] = rankingRows{}
+		}
+	}
 	for _, g := range games {
 		if g.State.Outcome == nil || g.State.Excluded {
 			continue
 		}
-		key := g.State.EventID
-		if byEvent[key] == nil {
-			byEvent[key] = map[string]*Standing{}
-		}
+		rows := byEvent[g.State.EventID]
 		for _, p := range g.State.Players {
 			if all[p.ProfileID] == nil {
 				continue
 			}
-			score := g.State.Score(p)
-			all[p.ProfileID].add(p.ProfileID, score)
-			if byEvent[key][p.ProfileID] == nil {
-				byEvent[key][p.ProfileID] = &Standing{}
+			score := g.Score(p)
+			all[p.ProfileID].add(p.ProfileID, score, 1)
+			if rows != nil {
+				rows.entry(p.ProfileID).addGame(&g, p, score, 1)
 			}
-			byEvent[key][p.ProfileID].add(p.ProfileID, score)
 		}
 	}
 	for _, s := range all {
@@ -243,28 +295,8 @@ func (d *Directory) calculate(games []GameRecord) {
 	}
 	for i := range d.Events {
 		e := &d.Events[i]
-		for _, s := range byEvent[e.ID] {
-			if s.Games < e.Minimum {
-				continue
-			}
-			s.finish(e.Method)
-			e.Standings = append(e.Standings, *s)
-		}
-		slices.SortFunc(e.Standings, func(x, y Standing) int {
-			if x.Score > y.Score {
-				return -1
-			}
-			if x.Score < y.Score {
-				return 1
-			}
-			return strings.Compare(x.PlayerID, y.PlayerID)
-		})
-		for j := range e.Standings {
-			rank := j + 1
-			if j > 0 && e.Standings[j].Score == e.Standings[j-1].Score {
-				rank = e.Standings[j-1].Rank
-			}
-			e.Standings[j].Rank = rank
+		if rows := byEvent[e.ID]; rows != nil {
+			e.Standings = rows.ranked(e.ID, e.Method)
 		}
 	}
 }

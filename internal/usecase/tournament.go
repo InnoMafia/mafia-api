@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"fmt"
-	"math"
 	"net/url"
 	"slices"
 	"strings"
@@ -14,7 +13,7 @@ type TournamentSettings struct {
 	Head, Region, Country, City, Address, Date, Currency, Series, SeriesStage, Social, Stream string
 	Days, Capacity                                                                            int
 	Cost                                                                                      float64
-	Private, Teams, Test, Hidden                                                              bool
+	Private, Teams, Test, Hidden, CiEnabled                                                   bool
 	Streams                                                                                   []Stream
 }
 type Stream struct {
@@ -66,6 +65,7 @@ type TournamentView struct {
 	TeamResults []Standing
 }
 type Schedule struct {
+	EventID string
 	NewName *string
 	NewLogo []byte
 	Tournament
@@ -112,17 +112,13 @@ func (s *Schedule) bootstrap() {
 func (a *Access) Tournament(ctx context.Context, id, action string, version int, in TournamentInput) (TournamentView, error) {
 	var view TournamentView
 	p := Rights(ctx)
-	org := p.CanOrganize(id)
-	manager := org || p.Judge[id]
+	manager := p.Event(id, "play") || p.Event(id, "publish") || p.Event(id, "edit")
 	write := action != "read"
-	if write && (p.ID == "" || !manager || ((action == "identity" || action == "settings" || action == "visibility" || action == "reopen") && !org)) {
+	required := map[string]string{"identity": "settings", "settings": "settings", "visibility": "publish", "members": "members", "stages": "stages", "judges": "officials", "pairs": "seat", "create": "generate", "seat": "seat", "import": "seat", "clear": "generate", "finish": "finish", "reopen": "finish"}[action]
+	if write && (p.ID == "" || required == "" || !p.Event(id, required)) {
 		return view, ErrGameForbidden
 	}
-	store, ok := a.db.(TournamentStore)
-	if !ok {
-		return view, ErrEntry
-	}
-	err := store.WithTournament(ctx, a.workspace, id, write, func(s *Schedule) error {
+	err := a.db.WithTournament(ctx, a.workspace, id, write, func(s *Schedule) error {
 		s.bootstrap()
 		if write {
 			if version != s.Version {
@@ -130,6 +126,12 @@ func (a *Access) Tournament(ctx context.Context, id, action string, version int,
 			}
 			if s.Closed && action != "identity" && action != "reopen" && action != "visibility" {
 				return invalid("Турнир завершён")
+			}
+			if action == "settings" && !p.Event(id, "publish") {
+				in.Settings.Hidden = s.Settings.Hidden
+			}
+			if action == "judges" && !p.Manage[id] && in.Judges[p.ID] != s.Judges[p.ID] {
+				return ErrGameForbidden
 			}
 			if err := s.apply(id, action, in); err != nil {
 				return err
@@ -143,8 +145,10 @@ func (a *Access) Tournament(ctx context.Context, id, action string, version int,
 		if visible {
 			view.Results, view.TeamResults = s.results()
 		}
-		if !manager {
+		if !p.Event(id, "seat") {
 			view.Pairs = nil
+		}
+		if !p.Event(id, "members") {
 			view.Members = slices.Clone(s.Members)
 			for i := range view.Members {
 				view.Members[i].Paid = false
@@ -283,9 +287,6 @@ func (s *Schedule) apply(id, action string, in TournamentInput) error {
 			}
 		}
 	case "finish":
-		if len(s.Games) == 0 {
-			return invalid("Нет игр")
-		}
 		for _, g := range s.Games {
 			if g.State.Outcome == nil {
 				return invalid("Есть незавершённые игры")
@@ -312,80 +313,12 @@ func stageAt(stages []Stage, r int) (int, int) {
 	return -1, 0
 }
 func (s *Schedule) results() ([]Standing, []Standing) {
-	if s.Closed {
-		return s.FinalRows, s.FinalTeams
+	if !s.Closed {
+		for i := range s.Games {
+			s.Games[i].CiEnabled = s.Settings.CiEnabled
+			s.Games[i].CiStages = s.Stages
+		}
+		calculateCi(s.Games, s.Removed)
 	}
-	rows := map[string]*Standing{}
-	teams := map[string]*Standing{}
-	for _, g := range s.Games {
-		st := g.State
-		if st.Outcome == nil || st.Excluded || s.Removed[g.ID] {
-			continue
-		}
-		i, _ := stageAt(s.Stages, st.Round)
-		if i < 0 {
-			continue
-		}
-		for _, pl := range st.Players {
-			if pl.ProfileID == "" {
-				continue
-			}
-			if rows[pl.ProfileID] == nil {
-				rows[pl.ProfileID] = &Standing{PlayerID: pl.ProfileID}
-			}
-			v := rows[pl.ProfileID]
-			score := st.Score(pl)
-			v.Games++
-			if score.Victory > 0 {
-				v.Wins++
-			}
-			v.Points += score.Total() * s.Stages[i].Factor
-		}
-	}
-	for _, m := range s.Members {
-		if m.DQ {
-			delete(rows, m.ID)
-			continue
-		}
-		if !m.Confirmed {
-			continue
-		}
-		if rows[m.ID] == nil {
-			rows[m.ID] = &Standing{PlayerID: m.ID}
-		}
-		if s.Settings.Teams && m.Team != "" {
-			if teams[m.Team] == nil {
-				teams[m.Team] = &Standing{PlayerID: m.Team}
-			}
-			v := teams[m.Team]
-			r := rows[m.ID]
-			v.Games += r.Games
-			v.Wins += r.Wins
-			v.Points += r.Points
-		}
-	}
-	rank := func(data map[string]*Standing) []Standing {
-		out := []Standing{}
-		for _, v := range data {
-			v.finish("sum")
-			out = append(out, *v)
-		}
-		slices.SortFunc(out, func(a, b Standing) int {
-			if a.Score != b.Score {
-				return int(math.Copysign(1, b.Score-a.Score))
-			}
-			if a.Wins != b.Wins {
-				return b.Wins - a.Wins
-			}
-			return strings.Compare(a.PlayerID, b.PlayerID)
-		})
-		for i := range out {
-			out[i].Rank = i + 1
-			if i > 0 && out[i].Score == out[i-1].Score && out[i].Wins == out[i-1].Wins {
-				out[i].Rank = out[i-1].Rank
-			}
-		}
-		return out
-	}
-	return rank(rows), rank(teams)
+	return s.standings()
 }

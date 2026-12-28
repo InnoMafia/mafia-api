@@ -7,7 +7,7 @@ gRPC и HTTP/JSON. Для запуска с вебом и PostgreSQL испол�
 ## Локальная работа
 
 Для сборки нужны Go 1.27.4 и Make, для генерации и проверок — Buf 1.75.0.
-При запуске укажите подключение к PostgreSQL 18.
+Для запуска задайте подключение к PostgreSQL 18 и идентификатор рабочего пространства в `MAFIA_LOCAL_JUDGE_CLUB`.
 
 ```bash
 make generate
@@ -25,6 +25,11 @@ MAFIA_LOCAL_JUDGE_CLUB=local DATABASE_URL='postgresql://localhost/mafia' go run 
 | `GET /readyz` | 204 | 503 |
 | `GET /api/v1/status` | 200, `{"status":"ready"}` | 503 с кодом gRPC `Unavailable` |
 | `PlatformService/GetServiceStatus` | `status: "ready"` | gRPC `Unavailable` |
+
+Для интеграционных тестов задайте `MAFIA_TEST_DATABASE_URL` с адресом отдельной
+тестовой базы PostgreSQL. Проверки создают и удаляют собственную схему.
+Без этой переменной `make check` пропускает тесты с PostgreSQL. CI поднимает
+для них отдельный контейнер.
 
 ## Контракт
 

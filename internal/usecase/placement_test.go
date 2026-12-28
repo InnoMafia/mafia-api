@@ -2,12 +2,11 @@ package usecase
 
 import (
 	"fmt"
-	"slices"
 	"testing"
 )
 
 func TestSwissAndFinal(t *testing.T) {
-	s := Schedule{Profiles: map[string]Profile{}, Changed: map[string]bool{}}
+	s := Schedule{EventID: "e", Profiles: map[string]Profile{}, Changed: map[string]bool{}}
 	s.Stages = []Stage{{Name: "Swiss", Count: 20, Rounds: 2, Swiss: true, Factor: 2}, {Name: "Final", Count: 10, Rounds: 1, Final: true, Factor: 1}}
 	ids := []string{}
 	for i := range 20 {
@@ -48,9 +47,16 @@ func TestSwissAndFinal(t *testing.T) {
 	for i := range 4 {
 		s.Games[i].State.Outcome = &outcome
 	}
+	// All games drawn: qualification must follow the same tournament
+	// draw as the public table, not the lexicographically first IDs.
+	rows, _ := s.results()
+	qualified := map[string]bool{}
+	for _, r := range rows[:10] {
+		qualified[r.PlayerID] = true
+	}
 	plan("seat", 1)
 	for _, p := range s.Games[4].State.Players {
-		if !slices.Contains(ids[:10], p.ProfileID) {
+		if !qualified[p.ProfileID] {
 			t.Fatal("qualification", p.ProfileID)
 		}
 	}

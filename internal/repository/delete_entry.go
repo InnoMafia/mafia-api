@@ -15,8 +15,8 @@ func (d *Database) DeleteEntry(ctx context.Context, w, scope, id string, actor u
 	}
 	defer tx.Rollback(ctx)
 	var club string
-	err = tx.QueryRow(ctx, `SELECT id FROM active_clubs WHERE workspace=$1 AND (owner_id=$2 OR $3 OR ($4='event' AND EXISTS(SELECT FROM event_staff WHERE event_id=$5 AND player_id=$2 AND role='organizer')))
- AND (($4='club' AND id=$5) OR ($4='event' AND id=(SELECT club_id FROM active_events WHERE workspace=$1 AND id=$5))) FOR UPDATE`, w, actor.ID, actor.Admin, scope, id).Scan(&club)
+	err = tx.QueryRow(ctx, `SELECT id FROM active_clubs WHERE workspace=$1 AND (owner_id=$2 OR $3 OR ($4='event' AND ($6 OR EXISTS(SELECT FROM event_staff WHERE event_id=$5 AND player_id=$2 AND role='organizer'))))
+ AND (($4='club' AND id=$5) OR ($4='event' AND id=(SELECT club_id FROM active_events WHERE workspace=$1 AND id=$5))) FOR UPDATE`, w, actor.ID, actor.Admin, scope, id, usecase.Rights(ctx).Has(id, "delete")).Scan(&club)
 	if err == pgx.ErrNoRows {
 		return usecase.ErrGameForbidden
 	}
@@ -70,7 +70,7 @@ func (d *Database) LeaveClub(ctx context.Context, w, club, player, successor str
 			return usecase.ErrEntry
 		}
 		res, err := tx.Exec(ctx, `UPDATE clubs SET owner_id=$3 WHERE workspace=$1 AND id=$2 AND EXISTS(
-   SELECT 1 FROM players p JOIN accounts a ON p.id=a.player_id WHERE p.workspace=$1 AND p.club_id=$2 AND p.id=$3 FOR UPDATE OF p)`, w, club, successor)
+   SELECT 1 FROM players p JOIN accounts a ON p.id=a.player_id WHERE p.workspace=$1 AND p.club_id=$2 AND p.id=$3 AND a.workspace=$1 AND NOT a.blocked AND p.merged_into IS NULL FOR UPDATE OF p,a)`, w, club, successor)
 		if err != nil {
 			return err
 		}

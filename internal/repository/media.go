@@ -14,6 +14,7 @@ func (d *Database) StoreMedia(ctx context.Context, w, scope, id string, data []b
 	err := d.pool.QueryRow(ctx, `INSERT INTO media(workspace,scope,target,version,content)
  SELECT $1,$2,$3,$4,$5 WHERE ($2='club' AND EXISTS(SELECT 1 FROM active_clubs WHERE workspace=$1 AND id=$3 FOR KEY SHARE))
  OR ($2='player' AND EXISTS(SELECT 1 FROM players WHERE workspace=$1 AND id=$3 FOR KEY SHARE))
+ OR ($2 IN ('sponsor1','sponsor2') AND EXISTS(SELECT 1 FROM active_events WHERE workspace=$1 AND id=$3 FOR KEY SHARE))
  OR ($2 IN ('rating','tournament') AND EXISTS(SELECT 1 FROM active_events WHERE workspace=$1 AND id=$3 AND kind=$2||'s' FOR KEY SHARE))
  ON CONFLICT(workspace,scope,target) DO UPDATE SET version=excluded.version,content=excluded.content RETURNING target`, w, scope, id, rand.Text(), data).Scan(&target)
 	return directoryError(err)

@@ -25,6 +25,7 @@ const (
 	GameService_GetAccount_FullMethodName       = "/mafia.game.v1.GameService/GetAccount"
 	GameService_ManageAccess_FullMethodName     = "/mafia.game.v1.GameService/ManageAccess"
 	GameService_UploadImage_FullMethodName      = "/mafia.game.v1.GameService/UploadImage"
+	GameService_SyncSpeechClock_FullMethodName  = "/mafia.game.v1.GameService/SyncSpeechClock"
 	GameService_Studio_FullMethodName           = "/mafia.game.v1.GameService/Studio"
 	GameService_ReadBroadcast_FullMethodName    = "/mafia.game.v1.GameService/ReadBroadcast"
 	GameService_GetDirectory_FullMethodName     = "/mafia.game.v1.GameService/GetDirectory"
@@ -33,6 +34,7 @@ const (
 	GameService_DeleteClub_FullMethodName       = "/mafia.game.v1.GameService/DeleteClub"
 	GameService_DeleteEvent_FullMethodName      = "/mafia.game.v1.GameService/DeleteEvent"
 	GameService_CreateEvent_FullMethodName      = "/mafia.game.v1.GameService/CreateEvent"
+	GameService_SetRatingStatus_FullMethodName  = "/mafia.game.v1.GameService/SetRatingStatus"
 	GameService_PublishRound_FullMethodName     = "/mafia.game.v1.GameService/PublishRound"
 	GameService_ListGames_FullMethodName        = "/mafia.game.v1.GameService/ListGames"
 	GameService_CreateGame_FullMethodName       = "/mafia.game.v1.GameService/CreateGame"
@@ -51,6 +53,7 @@ type GameServiceClient interface {
 	GetAccount(ctx context.Context, in *GetAccountRequest, opts ...grpc.CallOption) (*GetAccountResponse, error)
 	ManageAccess(ctx context.Context, in *ManageAccessRequest, opts ...grpc.CallOption) (*ManageAccessResponse, error)
 	UploadImage(ctx context.Context, in *UploadImageRequest, opts ...grpc.CallOption) (*UploadImageResponse, error)
+	SyncSpeechClock(ctx context.Context, in *SyncSpeechClockRequest, opts ...grpc.CallOption) (*SyncSpeechClockResponse, error)
 	Studio(ctx context.Context, in *StudioRequest, opts ...grpc.CallOption) (*StudioResponse, error)
 	ReadBroadcast(ctx context.Context, in *ReadBroadcastRequest, opts ...grpc.CallOption) (*ReadBroadcastResponse, error)
 	GetDirectory(ctx context.Context, in *GetDirectoryRequest, opts ...grpc.CallOption) (*GetDirectoryResponse, error)
@@ -59,6 +62,7 @@ type GameServiceClient interface {
 	DeleteClub(ctx context.Context, in *DeleteClubRequest, opts ...grpc.CallOption) (*DeleteClubResponse, error)
 	DeleteEvent(ctx context.Context, in *DeleteEventRequest, opts ...grpc.CallOption) (*DeleteEventResponse, error)
 	CreateEvent(ctx context.Context, in *CreateEventRequest, opts ...grpc.CallOption) (*CreateEventResponse, error)
+	SetRatingStatus(ctx context.Context, in *SetRatingStatusRequest, opts ...grpc.CallOption) (*SetRatingStatusResponse, error)
 	PublishRound(ctx context.Context, in *PublishRoundRequest, opts ...grpc.CallOption) (*PublishRoundResponse, error)
 	ListGames(ctx context.Context, in *ListGamesRequest, opts ...grpc.CallOption) (*ListGamesResponse, error)
 	CreateGame(ctx context.Context, in *CreateGameRequest, opts ...grpc.CallOption) (*CreateGameResponse, error)
@@ -129,6 +133,16 @@ func (c *gameServiceClient) UploadImage(ctx context.Context, in *UploadImageRequ
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UploadImageResponse)
 	err := c.cc.Invoke(ctx, GameService_UploadImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) SyncSpeechClock(ctx context.Context, in *SyncSpeechClockRequest, opts ...grpc.CallOption) (*SyncSpeechClockResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SyncSpeechClockResponse)
+	err := c.cc.Invoke(ctx, GameService_SyncSpeechClock_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -215,6 +229,16 @@ func (c *gameServiceClient) CreateEvent(ctx context.Context, in *CreateEventRequ
 	return out, nil
 }
 
+func (c *gameServiceClient) SetRatingStatus(ctx context.Context, in *SetRatingStatusRequest, opts ...grpc.CallOption) (*SetRatingStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetRatingStatusResponse)
+	err := c.cc.Invoke(ctx, GameService_SetRatingStatus_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *gameServiceClient) PublishRound(ctx context.Context, in *PublishRoundRequest, opts ...grpc.CallOption) (*PublishRoundResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(PublishRoundResponse)
@@ -285,6 +309,7 @@ type GameServiceServer interface {
 	GetAccount(context.Context, *GetAccountRequest) (*GetAccountResponse, error)
 	ManageAccess(context.Context, *ManageAccessRequest) (*ManageAccessResponse, error)
 	UploadImage(context.Context, *UploadImageRequest) (*UploadImageResponse, error)
+	SyncSpeechClock(context.Context, *SyncSpeechClockRequest) (*SyncSpeechClockResponse, error)
 	Studio(context.Context, *StudioRequest) (*StudioResponse, error)
 	ReadBroadcast(context.Context, *ReadBroadcastRequest) (*ReadBroadcastResponse, error)
 	GetDirectory(context.Context, *GetDirectoryRequest) (*GetDirectoryResponse, error)
@@ -293,6 +318,7 @@ type GameServiceServer interface {
 	DeleteClub(context.Context, *DeleteClubRequest) (*DeleteClubResponse, error)
 	DeleteEvent(context.Context, *DeleteEventRequest) (*DeleteEventResponse, error)
 	CreateEvent(context.Context, *CreateEventRequest) (*CreateEventResponse, error)
+	SetRatingStatus(context.Context, *SetRatingStatusRequest) (*SetRatingStatusResponse, error)
 	PublishRound(context.Context, *PublishRoundRequest) (*PublishRoundResponse, error)
 	ListGames(context.Context, *ListGamesRequest) (*ListGamesResponse, error)
 	CreateGame(context.Context, *CreateGameRequest) (*CreateGameResponse, error)
@@ -327,6 +353,9 @@ func (UnimplementedGameServiceServer) ManageAccess(context.Context, *ManageAcces
 func (UnimplementedGameServiceServer) UploadImage(context.Context, *UploadImageRequest) (*UploadImageResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UploadImage not implemented")
 }
+func (UnimplementedGameServiceServer) SyncSpeechClock(context.Context, *SyncSpeechClockRequest) (*SyncSpeechClockResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SyncSpeechClock not implemented")
+}
 func (UnimplementedGameServiceServer) Studio(context.Context, *StudioRequest) (*StudioResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Studio not implemented")
 }
@@ -350,6 +379,9 @@ func (UnimplementedGameServiceServer) DeleteEvent(context.Context, *DeleteEventR
 }
 func (UnimplementedGameServiceServer) CreateEvent(context.Context, *CreateEventRequest) (*CreateEventResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateEvent not implemented")
+}
+func (UnimplementedGameServiceServer) SetRatingStatus(context.Context, *SetRatingStatusRequest) (*SetRatingStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetRatingStatus not implemented")
 }
 func (UnimplementedGameServiceServer) PublishRound(context.Context, *PublishRoundRequest) (*PublishRoundResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method PublishRound not implemented")
@@ -498,6 +530,24 @@ func _GameService_UploadImage_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GameService_SyncSpeechClock_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SyncSpeechClockRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).SyncSpeechClock(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_SyncSpeechClock_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).SyncSpeechClock(ctx, req.(*SyncSpeechClockRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _GameService_Studio_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(StudioRequest)
 	if err := dec(in); err != nil {
@@ -642,6 +692,24 @@ func _GameService_CreateEvent_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GameService_SetRatingStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetRatingStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).SetRatingStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_SetRatingStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).SetRatingStatus(ctx, req.(*SetRatingStatusRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _GameService_PublishRound_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(PublishRoundRequest)
 	if err := dec(in); err != nil {
@@ -782,6 +850,10 @@ var GameService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _GameService_UploadImage_Handler,
 		},
 		{
+			MethodName: "SyncSpeechClock",
+			Handler:    _GameService_SyncSpeechClock_Handler,
+		},
+		{
 			MethodName: "Studio",
 			Handler:    _GameService_Studio_Handler,
 		},
@@ -812,6 +884,10 @@ var GameService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateEvent",
 			Handler:    _GameService_CreateEvent_Handler,
+		},
+		{
+			MethodName: "SetRatingStatus",
+			Handler:    _GameService_SetRatingStatus_Handler,
 		},
 		{
 			MethodName: "PublishRound",

@@ -18,12 +18,12 @@ func (d *Database) WithTournament(ctx context.Context, w, id string, write bool,
 	if write {
 		lock = " FOR UPDATE"
 	}
-	s := usecase.Schedule{Changed: map[string]bool{}, Removed: map[string]bool{}, Profiles: map[string]usecase.Profile{}, Accounts: map[string]bool{}}
-	err = tx.QueryRow(ctx, "SELECT tournament FROM active_events WHERE workspace=$1 AND id=$2 AND kind='tournaments'"+lock, w, id).Scan(&s.Tournament)
+	s := usecase.Schedule{EventID: id, Changed: map[string]bool{}, Removed: map[string]bool{}, Profiles: map[string]usecase.Profile{}, Accounts: map[string]bool{}}
+	err = tx.QueryRow(ctx, "SELECT tournament,ci_enabled FROM active_events WHERE workspace=$1 AND id=$2 AND kind='tournaments'"+lock, w, id).Scan(&s.Tournament, &s.Settings.CiEnabled)
 	if err != nil {
 		return directoryError(err)
 	}
-	rows, err := tx.Query(ctx, "SELECT id,number,revision,state,event_id FROM active_games WHERE club_id=$1 AND event_id=$2 ORDER BY number"+lock, w, id)
+	rows, err := tx.Query(ctx, "SELECT id,number,revision,state,event_id,created_at FROM active_games WHERE club_id=$1 AND event_id=$2 ORDER BY number"+lock, w, id)
 	if err != nil {
 		return err
 	}
@@ -91,7 +91,8 @@ func (d *Database) WithTournament(ctx context.Context, w, id string, write bool,
 	if err != nil {
 		return err
 	}
-	_, err = tx.Exec(ctx, "UPDATE events SET tournament=$2,rounds=$3,roster=$4,name=coalesce($5,name) WHERE id=$1", id, raw, rounds, roster, s.NewName)
+	// Keep a single source of truth for both types of event.
+	_, err = tx.Exec(ctx, "UPDATE events SET tournament=($2::jsonb #- '{Settings,CiEnabled}'),rounds=$3,roster=$4,name=coalesce($5,name),ci_enabled=$6 WHERE id=$1", id, raw, rounds, roster, s.NewName, s.Settings.CiEnabled)
 	if err != nil {
 		return err
 	}

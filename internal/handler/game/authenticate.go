@@ -14,6 +14,9 @@ func (s *Service) Authenticate(ctx context.Context, q *v.AuthenticateRequest) (*
 	if err != nil {
 		return nil, apiError(err)
 	}
+	if q.Action == "email" {
+		return &v.AuthenticateResponse{}, nil
+	}
 	cookie := http.Cookie{Name: "inno_session", Value: token, Path: "/api/", MaxAge: 604800, HttpOnly: true, SameSite: http.SameSiteLaxMode, Secure: os.Getenv("MAFIA_SECURE_COOKIES") == "true"}
 	if token == "" {
 		cookie.MaxAge = -1
