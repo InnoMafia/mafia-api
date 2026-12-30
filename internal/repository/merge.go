@@ -50,6 +50,9 @@ func mergeProfiles(ctx context.Context, tx pgx.Tx, w, src, dst string) error {
  WHERE workspace=(SELECT workspace FROM players WHERE id=$1) AND position(to_jsonb($1::text)::text in tournament::text)>0`,
 		"UPDATE events SET roster=array_replace(roster,$1,$2) WHERE $1=ANY(roster) AND workspace=(SELECT workspace FROM players WHERE id=$1)",
 		"UPDATE clubs SET owner_id=$2 WHERE owner_id=$1",
+		`INSERT INTO profile_purchases(player_id,category,item,price,purchased_at)
+ SELECT $2,category,item,price,purchased_at FROM profile_purchases WHERE player_id=$1
+ ON CONFLICT DO NOTHING`,
 		"INSERT INTO event_staff SELECT event_id,$2,role FROM event_staff WHERE player_id=$1 ON CONFLICT DO NOTHING",
 
 		`INSERT INTO applications SELECT workspace,scope,target,$2,status FROM applications WHERE player_id=$1
@@ -69,6 +72,7 @@ func mergeProfiles(ctx context.Context, tx pgx.Tx, w, src, dst string) error {
 		"DELETE FROM event_staff WHERE player_id=$1",
 		"DELETE FROM applications WHERE player_id=$1",
 		"DELETE FROM archived_members WHERE player_id=$1",
+		"DELETE FROM profile_purchases WHERE player_id=$1",
 		"UPDATE accounts SET blocked=true WHERE player_id=$1",
 		"DELETE FROM sessions WHERE player_id=$1",
 	} {

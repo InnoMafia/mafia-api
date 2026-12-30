@@ -21,7 +21,7 @@ type Grant struct {
 var validGrants = map[string][]string{
 	"site":       strings.Fields("users profiles merge restore transfer games annul log"),
 	"club":       strings.Fields("review remove staff settings log play own edit annul broadcast rating.create rating.settings rating.finish rating.delete tournament.create tournament.settings tournament.finish tournament.delete members stages generate seat officials publish"),
-	"rating":     strings.Fields("play own edit annul broadcast settings finish delete staff"),
+	"rating":     strings.Fields("play own edit annul settings finish delete staff"),
 	"tournament": strings.Fields("play own edit annul broadcast settings finish delete staff members stages generate seat officials publish"),
 }
 
@@ -44,7 +44,7 @@ func (p Permissions) Event(id, key string) bool {
 	case "play", "own", "edit", "members", "stages", "generate", "seat", "officials", "finish":
 		return p.Judge[id]
 	case "broadcast":
-		return p.Manage[id] || p.Operator[id]
+		return p.Operator[id]
 	}
 	return false
 }

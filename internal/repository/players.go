@@ -22,6 +22,15 @@ func (d *Database) SavePlayer(ctx context.Context, w string, p usecase.Profile) 
 	if err = tx.QueryRow(ctx, "SELECT coalesce(club_id,'') FROM players WHERE workspace=$1 AND id=$2 AND merged_into IS NULL FOR UPDATE", w, p.ID).Scan(&current); err != nil {
 		return directoryError(err)
 	}
+	if p.Appearance != nil {
+		purchases, err := purchasesFor(ctx, tx, p.ID)
+		if err != nil {
+			return err
+		}
+		if !p.Appearance.CanEquip(purchases) {
+			return usecase.ErrGameForbidden
+		}
+	}
 	if current != p.ClubID {
 		if !usecase.Rights(ctx).Admin {
 			return usecase.ErrGameForbidden
@@ -40,10 +49,11 @@ func (d *Database) SavePlayer(ctx context.Context, w string, p usecase.Profile) 
  FROM players WHERE merged_into IS NULL AND workspace=$1 AND id=$6 FOR UPDATE
  ), saved AS (
  UPDATE players AS item SET alias=$2,name=$3,city=$4,club_judge=(club_judge AND club_id IS NOT DISTINCT FROM nullif($5,'')),club_id=nullif($5,''),
+ appearance=coalesce($8::jsonb,item.appearance),
  alias_available_at=CASE WHEN alias=$2 OR $7 THEN alias_available_at ELSE now()+interval '1 month' END
  FROM target WHERE item.id=target.id AND target.allowed RETURNING item.id
  )
- SELECT allowed FROM target`, w, p.Alias, p.Name, p.City, p.ClubID, p.ID, p.AdminOverride).Scan(&available)
+ SELECT allowed FROM target`, w, p.Alias, p.Name, p.City, p.ClubID, p.ID, p.AdminOverride, p.Appearance).Scan(&available)
 	if err != nil {
 		return directoryError(err)
 	}

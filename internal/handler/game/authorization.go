@@ -48,7 +48,7 @@ func (s *Service) Authorize(ctx context.Context, req any, info *grpc.UnaryServer
 		return next(ctx, req)
 	}
 	switch req.(type) {
-	case *v.AuthenticateRequest, *v.ReadBroadcastRequest, *v.GetDirectoryRequest:
+	case *v.AuthenticateRequest, *v.ReadBroadcastRequest, *v.GetDirectoryRequest, *v.ListNewsRequest:
 		return next(ctx, req)
 	}
 	_, account := req.(*v.GetAccountRequest)
@@ -73,8 +73,16 @@ func (s *Service) Authorize(ctx context.Context, req any, info *grpc.UnaryServer
 	}
 	allowed := false
 	switch q := req.(type) {
+	case *v.ManageNewsRequest:
+		allowed = p.Admin
 	case *v.AdminRequest:
 		allowed = true // per-action checks in Access.Admin
+	case *v.GetPlayerShopRequest, *v.SelectProfileItemRequest:
+		allowed = true // Always scoped to the authenticated player.
+	case *v.SelectClubStyleRequest:
+		allowed = q.Id != "" && p.ClubID == q.Id && p.Clubs[q.Id]
+	case *v.GetClubTreasuryRequest:
+		allowed = q.Id != "" && p.ClubID == q.Id
 	case *v.DeleteClubRequest:
 		allowed = p.Clubs[q.Id]
 	case *v.DeleteEventRequest:

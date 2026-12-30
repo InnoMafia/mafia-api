@@ -11,13 +11,13 @@ import (
 )
 
 const frameQuery = `SELECT token,scene,coalesce(game_id,''),event_id,e.name,e.club_id,c.slot,c.settings,
- coalesce(e.tournament->'Settings'->>'Hidden','false')='true',e.kind
+ coalesce(e.tournament->'Settings'->>'Hidden','false')='true'
  FROM valid_channels c JOIN active_events e ON e.id=c.event_id WHERE e.workspace=$1 AND `
 
 func readChannel(row pgx.Row) (usecase.Channel, error) {
 	c := usecase.Channel{Settings: usecase.DefaultHUD()}
 	var raw []byte
-	err := row.Scan(&c.Token, &c.Scene, &c.Game, &c.Event, &c.Title, &c.Club, &c.Slot, &raw, &c.Hidden, &c.Kind)
+	err := row.Scan(&c.Token, &c.Scene, &c.Game, &c.Event, &c.Title, &c.Club, &c.Slot, &raw, &c.Hidden)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return c, usecase.ErrGameNotFound
 	}
@@ -43,7 +43,7 @@ func (d *Database) Channel(ctx context.Context, w, event, action, game, scene st
 	defer tx.Rollback(ctx)
 	// Replace expired links independently for every table.
 	_, err = tx.Exec(ctx, `INSERT INTO channels(event_id,slot,token)
- SELECT id,$3,$4 FROM active_events WHERE workspace=$1 AND id=$2 AND ($3::integer=0 OR kind='tournaments')
+ SELECT id,$3,$4 FROM active_events WHERE workspace=$1 AND id=$2 AND kind='tournaments'
  ON CONFLICT(event_id,slot) DO UPDATE SET token=excluded.token,issued_at=now(),scene='off',game_id=NULL,settings='{}'
  WHERE NOT EXISTS (SELECT FROM valid_channels v WHERE v.token=channels.token)`, w, event, opt.Slot, rand.Text()+rand.Text())
 	if err != nil {

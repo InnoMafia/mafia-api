@@ -61,6 +61,52 @@ func TestDirectoryPostgres(t *testing.T) {
 	initial, err := g.Directory(ctx, actor, "one")
 	must(err)
 	clubID := initial.Clubs[0].ID
+	t.Run("simultaneous purchases", func(t *testing.T) {
+		owner := usecase.WithPermissions(ctx, usecase.Permissions{Identity: usecase.Identity{ID: creator, ClubID: clubID}, Clubs: map[string]bool{clubID: true}})
+		buy := func(key string, price int) error {
+			return g.SelectClubStyle(owner, actor, "one", clubID, usecase.StyleSelection{Key: key, ConfirmedPrice: price})
+		}
+		if err := buy("monogram", 500); !errors.Is(err, usecase.ErrStyleFunds) {
+			t.Fatal(err)
+		}
+		if err := g.SelectClubStyle(owner, actor, "two", clubID, usecase.StyleSelection{Key: "none"}); !errors.Is(err, usecase.ErrGameForbidden) {
+			t.Fatal(err)
+		}
+		_, err := pool.Exec(ctx, "UPDATE activity_log SET happened=now()-interval '13 months' WHERE entity='clubs' AND target=$1 AND operation='INSERT'", clubID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		replies := make(chan error, 2)
+		for range 2 {
+			go func() { replies <- buy("monogram", 500) }()
+		}
+		for range 2 {
+			if err := <-replies; err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := buy("city", 1000); !errors.Is(err, usecase.ErrStyleFunds) {
+			t.Fatal(err)
+		}
+		if err := buy("none", 0); err != nil {
+			t.Fatal(err)
+		}
+		if err := buy("monogram", 0); err != nil {
+			t.Fatal(err)
+		}
+		funds, err := g.ClubTreasury(owner, actor, "one", clubID)
+		if err != nil || funds.Balance != 500 || funds.Spent != 500 {
+			t.Fatal(funds, err)
+		}
+		saved, err := g.Directory(ctx, actor, "one")
+		if err != nil || saved.Clubs[0].ClubStyle != "monogram" {
+			t.Fatal(saved.Clubs, err)
+		}
+		if err := buy("none", 0); err != nil {
+			t.Fatal(err)
+		}
+	})
+
 	rating, err := g.CreateEvent(ctx, actor, "one", usecase.Event{ClubID: clubID, Name: "Rating", Kind: "ratings", Method: "sum"})
 	must(err)
 	if initial.Clubs[0].OwnerID != creator || initial.Players[0].ClubID != clubID {
@@ -79,6 +125,35 @@ func TestDirectoryPostgres(t *testing.T) {
 	d, err := g.Directory(ctx, actor, "one")
 	must(err)
 	pid := d.Players[0].ID
+	t.Run("profile appearance", func(t *testing.T) {
+		p := d.Players[0]
+		look := usecase.ProfileAppearance{Frame: "gold", Background: "north", NicknameColor: "ice"}
+		p.Appearance = &look
+		if _, err := g.SavePlayer(ctx, actor, "one", p); !errors.Is(err, usecase.ErrGameForbidden) {
+			t.Fatalf("foreign appearance: %v", err)
+		}
+		for _, invalid := range []usecase.ProfileAppearance{{Frame: "bad", Background: "north", NicknameColor: "ice"}, {Frame: "ice", Background: "url(bad)", NicknameColor: "white"}, {Frame: "none", Background: "base", NicknameColor: "red"}} {
+			p.Appearance = &invalid
+			if _, err := g.SavePlayer(creatorCtx, actor, "one", p); !errors.Is(err, usecase.ErrEntry) {
+				t.Fatalf("invalid appearance: %v", err)
+			}
+		}
+		p.Appearance = &look
+		if _, err := g.SavePlayer(creatorCtx, actor, "one", p); err != nil {
+			t.Fatal(err)
+		}
+		p.Appearance = nil
+		if _, err := g.SavePlayer(creatorCtx, actor, "one", p); err != nil {
+			t.Fatal(err)
+		}
+		saved, err := g.Directory(ctx, actor, "one")
+		if err != nil || !reflect.DeepEqual(saved.Players[0].Appearance, &look) {
+			t.Fatalf("appearance lost: %v", err)
+		}
+		if _, err := pool.Exec(ctx, "UPDATE players SET appearance=NULL WHERE id=$1", pid); err != nil {
+			t.Fatal(err)
+		}
+	})
 	if _, err := g.SavePlayer(ctx, actor, "two", d.Players[0]); !errors.Is(err, usecase.ErrEntry) {
 		t.Fatal("foreign profile editable")
 	}
@@ -196,6 +271,7 @@ func TestDirectoryPostgres(t *testing.T) {
 	adminID, err := db.Register(ctx, "one", "admin@example.test", "testadmin", "Admin", []byte("salt"), []byte("digest"), true)
 	must(err)
 	admin = usecase.WithPermissions(ctx, usecase.Permissions{Identity: usecase.Identity{ID: adminID, Admin: true}})
+	t.Run("site news", func(t *testing.T) { testNews(t, db, admin, member) })
 	if _, err := access.Admin(member, usecase.AdminCommand{Action: "list"}); !errors.Is(err, usecase.ErrGameForbidden) {
 		t.Fatal("member saw private data")
 	}
@@ -572,6 +648,31 @@ func TestDirectoryPostgres(t *testing.T) {
 		deny(assign(mod, bad))
 		bad.Permissions = []string{"play"}
 		must(assign(mod, bad))
+		t.Run("only tournament broadcasts", func(t *testing.T) {
+			for _, user := range []string{owner, root} {
+				if _, err := a.Studio(as(user), r1, "read", "", "", usecase.StudioOptions{}); !errors.Is(err, usecase.ErrGameForbidden) {
+					t.Fatal("rating studio", err)
+				}
+				if err := a.Upload(as(user), "sponsor1", r1, nil); !errors.Is(err, usecase.ErrGameForbidden) {
+					t.Fatal("rating sponsors", err)
+				}
+				if !usecase.Rights(as(user)).Event(cup, "broadcast") {
+					t.Fatal("lost tournament operator")
+				}
+			}
+			if err := assign(owner, usecase.Grant{Scope: "rating", Target: r1, Label: "Operator", Player: guest, Permissions: []string{"broadcast"}}); !errors.Is(err, usecase.ErrEntry) {
+				t.Fatal("rating grant", err)
+			}
+			if _, err := db.Channel(ctx, w, r1, "read", "", "", usecase.StudioOptions{}); !errors.Is(err, usecase.ErrGameNotFound) {
+				t.Fatal("created rating channel", err)
+			}
+			if _, err := pool.Exec(ctx, "INSERT INTO channels(event_id,token) VALUES($1,'legacy-rating-token')", r1); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := a.Broadcast(ctx, "legacy-rating-token"); !errors.Is(err, usecase.ErrGameNotFound) {
+				t.Fatal("old rating link", err)
+			}
+		})
 		t.Run("broadcast revocation", func(t *testing.T) {
 			operator := usecase.Grant{Scope: "tournament", Target: cup, Label: "Operator", Player: guest, Permissions: []string{"broadcast"}}
 			must(assign(owner, operator))
@@ -602,6 +703,9 @@ func TestDirectoryPostgres(t *testing.T) {
 			}
 			second := usecase.Grant{Scope: "club", Target: cid, Label: "Operator", Player: guest, Permissions: []string{"broadcast"}}
 			must(assign(owner, second))
+			if usecase.Rights(as(guest)).Event(r1, "broadcast") {
+				t.Fatal("club operator can broadcast a rating")
+			}
 			reopened, err := a.Studio(as(guest), cup, "read", "", "", usecase.StudioOptions{})
 			must(err)
 			_, err = a.Broadcast(ctx, reopened.Token)

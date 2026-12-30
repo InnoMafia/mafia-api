@@ -13,7 +13,6 @@ type Channel struct {
 	Slot     int         `json:"channel"`
 	Settings HUDSettings `json:"settings"`
 	Hidden   bool        `json:"hidden"`
-	Kind     string      `json:"-"`
 	Token    string      `json:"token,omitempty"`
 	Scene    string      `json:"scene"`
 	Game     string      `json:"gameId"`
@@ -158,7 +157,7 @@ func (a *Access) Studio(ctx context.Context, event, action, game, scene string, 
 			if err != nil {
 				return Frame{}, err
 			}
-			if current.Hidden || scene == "standings" && current.Kind != "tournaments" {
+			if current.Hidden {
 				return Frame{}, ErrEntry
 			}
 		}
@@ -238,9 +237,6 @@ func (a *Access) frame(ctx context.Context, c Channel, live bool) (Frame, error)
 	}
 	if h.Logo {
 		f.Logo = perms.Images["tournament:"+c.Event]
-		if c.Kind == "ratings" {
-			f.Logo = perms.Images["rating:"+c.Event]
-		}
 		if f.Logo == "" {
 			f.Logo = perms.Images["club:"+c.Club]
 		}

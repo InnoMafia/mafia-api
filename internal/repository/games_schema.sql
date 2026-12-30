@@ -32,6 +32,17 @@ CREATE TABLE IF NOT EXISTS players (
 );
 
 ALTER TABLE players ADD COLUMN IF NOT EXISTS alias_available_at timestamptz;
+ALTER TABLE players ADD COLUMN IF NOT EXISTS appearance jsonb;
+
+CREATE TABLE IF NOT EXISTS profile_purchases (
+    player_id text NOT NULL REFERENCES players(id),
+    category text NOT NULL,
+    item text NOT NULL,
+    price integer NOT NULL CHECK (price > 0),
+    purchased_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (player_id, category, item)
+);
+
 ALTER TABLE clubs ADD COLUMN IF NOT EXISTS alias_available_at timestamptz;
 
 CREATE TABLE IF NOT EXISTS events (
@@ -61,6 +72,7 @@ FROM games WHERE event_id IS NULL ON CONFLICT (id) DO NOTHING;
 INSERT INTO events(workspace,club_id,name,kind,method,is_default)
 SELECT DISTINCT club_id,club_id,'Клубные игры','ratings','weighted',true FROM games WHERE event_id IS NULL
 ON CONFLICT DO NOTHING;
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS elo_verified boolean NOT NULL DEFAULT false;
 ALTER TABLE clubs ADD COLUMN IF NOT EXISTS address text NOT NULL DEFAULT '';
 ALTER TABLE clubs ADD COLUMN IF NOT EXISTS telegram text NOT NULL DEFAULT '';
 ALTER TABLE clubs ADD COLUMN IF NOT EXISTS vk text NOT NULL DEFAULT '';
@@ -161,11 +173,35 @@ CREATE TABLE IF NOT EXISTS archived_members (
  club_id text REFERENCES clubs(id), player_id text REFERENCES players(id),
  judge boolean NOT NULL, PRIMARY KEY(club_id,player_id)
 );
+ALTER TABLE clubs ADD COLUMN IF NOT EXISTS club_style text NOT NULL DEFAULT 'none';
+CREATE TABLE IF NOT EXISTS club_style_purchases (
+ workspace text NOT NULL,
+ club_id text NOT NULL,
+ style text NOT NULL,
+ price integer NOT NULL CHECK (price > 0),
+ purchased_at timestamptz NOT NULL DEFAULT now(),
+ purchased_by text NOT NULL,
+ PRIMARY KEY (club_id,style),
+ FOREIGN KEY (workspace,club_id) REFERENCES clubs(workspace,id)
+);
 CREATE OR REPLACE VIEW active_clubs AS SELECT * FROM clubs WHERE deleted_at IS NULL;
 CREATE OR REPLACE VIEW active_events AS SELECT e.* FROM events e
  WHERE e.deleted_at IS NULL AND EXISTS (SELECT FROM active_clubs c WHERE c.id=e.club_id);
 CREATE OR REPLACE VIEW active_games AS SELECT g.* FROM games g
  WHERE g.deleted_at IS NULL AND EXISTS (SELECT FROM active_events e WHERE e.id=g.event_id);
+
+CREATE TABLE IF NOT EXISTS site_news (
+ id text PRIMARY KEY DEFAULT gen_random_uuid()::text,
+ workspace text NOT NULL,
+ title text NOT NULL,
+ content text NOT NULL,
+ category text NOT NULL,
+ published_at timestamptz,
+ updated_at timestamptz NOT NULL DEFAULT now(),
+ revision integer NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS news_feed_order ON site_news(workspace,published_at DESC,id DESC) WHERE published_at IS NOT NULL;
+CREATE INDEX IF NOT EXISTS news_management ON site_news(workspace,updated_at DESC,id DESC);
 
 CREATE TABLE IF NOT EXISTS activity_log (
  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -173,6 +209,10 @@ CREATE TABLE IF NOT EXISTS activity_log (
  actor text NOT NULL, entity text NOT NULL, target text NOT NULL,
  operation text NOT NULL, previous jsonb, current_value jsonb
 );
+CREATE INDEX IF NOT EXISTS activity_game_results ON activity_log(workspace,target,id)
+ WHERE entity='games' AND current_value->>'outcome' IS NOT NULL;
+CREATE INDEX IF NOT EXISTS activity_memberships ON activity_log(workspace,target,id)
+ WHERE entity='players' AND current_value ? 'club_id';
 CREATE INDEX IF NOT EXISTS activity_workspace ON activity_log(workspace,id DESC);
 
 CREATE TABLE IF NOT EXISTS delegations (
@@ -209,12 +249,12 @@ CREATE TABLE IF NOT EXISTS speech_clocks (
 
 CREATE OR REPLACE VIEW valid_channels AS
  SELECT ch.* FROM channels ch JOIN events e ON e.id=ch.event_id
- WHERE NOT EXISTS (
+ WHERE e.kind='tournaments' AND NOT EXISTS (
    SELECT FROM delegations d
    WHERE d.workspace=e.workspace AND 'broadcast'=ANY(d.permissions)
      AND d.expires_at > ch.issued_at AND d.expires_at <= now()
      AND ((d.scope='club' AND d.target=e.club_id)
-       OR (d.scope IN ('rating','tournament') AND d.target=e.id))
+       OR (d.scope='tournament' AND d.target=e.id))
  );
 
 CREATE OR REPLACE FUNCTION release_broadcast() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -230,7 +270,7 @@ BEGIN
     WHERE e.id=ch.event_id AND e.workspace=OLD.workspace
       AND (OLD.expires_at IS NULL OR OLD.expires_at>ch.issued_at)
       AND ((OLD.scope='club' AND e.club_id=OLD.target)
-        OR (OLD.scope IN ('rating','tournament') AND e.id=OLD.target));
+        OR (OLD.scope='tournament' AND e.id=OLD.target));
  END IF;
  RETURN NULL;
 END $$;
@@ -339,7 +379,7 @@ END $$;
 DO $$
 DECLARE tab text;
 BEGIN
- FOREACH tab IN ARRAY ARRAY['accounts','players','clubs','events','games','event_staff','applications','media','delegations','role_templates'] LOOP
+ FOREACH tab IN ARRAY ARRAY['accounts','players','clubs','events','games','event_staff','applications','media','delegations','role_templates','site_news'] LOOP
    EXECUTE format('CREATE OR REPLACE TRIGGER activity AFTER INSERT OR UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION log_change()',tab);
  END LOOP;
 END $$;

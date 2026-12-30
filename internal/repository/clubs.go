@@ -63,25 +63,25 @@ func (d *Database) SaveClub(ctx context.Context, w string, c usecase.Club) error
 
 func (d *Database) ReadDirectory(ctx context.Context, w string) (usecase.Directory, error) {
 	var dir usecase.Directory
-	rows, err := d.pool.Query(ctx, "SELECT id,alias,name,city,description,coalesce(owner_id,''),address,telegram,vk FROM active_clubs WHERE workspace=$1 ORDER BY name,id", w)
+	rows, err := d.pool.Query(ctx, "SELECT id,alias,name,city,description,coalesce(owner_id,''),address,telegram,vk,elo_verified,club_style FROM active_clubs WHERE workspace=$1 ORDER BY name,id", w)
 	if err != nil {
 		return dir, err
 	}
 	dir.Clubs, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (usecase.Club, error) {
 		var c usecase.Club
-		err := row.Scan(&c.ID, &c.Alias, &c.Name, &c.City, &c.Description, &c.OwnerID, &c.Address, &c.Telegram, &c.VK)
+		err := row.Scan(&c.ID, &c.Alias, &c.Name, &c.City, &c.Description, &c.OwnerID, &c.Address, &c.Telegram, &c.VK, &c.EloVerified, &c.ClubStyle)
 		return c, err
 	})
 	if err != nil {
 		return dir, err
 	}
-	rows, err = d.pool.Query(ctx, "SELECT id,alias,name,city,coalesce(club_id,'') FROM players WHERE workspace=$1 AND merged_into IS NULL ORDER BY name,alias", w)
+	rows, err = d.pool.Query(ctx, "SELECT id,alias,name,city,coalesce(club_id,''),appearance FROM players WHERE workspace=$1 AND merged_into IS NULL ORDER BY name,alias", w)
 	if err != nil {
 		return dir, err
 	}
 	dir.Players, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (usecase.Profile, error) {
 		var p usecase.Profile
-		err := row.Scan(&p.ID, &p.Alias, &p.Name, &p.City, &p.ClubID)
+		err := row.Scan(&p.ID, &p.Alias, &p.Name, &p.City, &p.ClubID, &p.Appearance)
 		return p, err
 	})
 	if err != nil {
