@@ -30,6 +30,7 @@ type AccessStore interface {
 	Permissions(context.Context, string, Identity) (Permissions, error)
 	RequestRights(context.Context, string, Identity) (Permissions, error)
 	TournamentStore
+	NewsStore
 	SetRatingClosed(context.Context, string, string, bool) error
 	Configure(context.Context, string, string, Grant) (map[string]any, error)
 	ChangeAccess(context.Context, string, Change) error
@@ -60,8 +61,9 @@ type Change struct {
 	Action string `json:"status"`
 }
 type Permissions struct {
-	Extra  map[string][]string `json:"permissions"`
-	Grants []Grant             `json:"grants"`
+	AvatarFrame string              `json:"avatarFrame,omitempty"`
+	Extra       map[string][]string `json:"permissions"`
+	Grants      []Grant             `json:"grants"`
 
 	AliasAvailable map[string]string `json:"aliasAvailable"`
 	Identity

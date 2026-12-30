@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/InnoMafia/mafia-api/internal/usecase/judge"
@@ -27,11 +28,29 @@ var (
 )
 
 type Club struct {
+	ClubStyle                                   string
+	EloVerified                                 bool
 	AdminOverride                               bool
 	ID, Alias, Name, City, Description, OwnerID string
 	Address, Telegram, VK                       string
 }
+type ProfileAppearance struct {
+	Frame         string `json:"frame"`
+	Background    string `json:"background"`
+	NicknameColor string `json:"nicknameColor"`
+}
+
+func (a ProfileAppearance) valid() bool {
+	return (slices.Contains([]string{"none", "ice", "gold", "ruby", "neon", "mint"}, a.Frame) || premiumKey("frame", a.Frame)) &&
+		(slices.Contains([]string{"base", "don", "chicago", "eclipse", "midnight", "north"}, a.Background) || premiumKey("background", a.Background)) &&
+		(slices.Contains([]string{"white", "ice", "champagne", "coral", "lilac", "mint"}, a.NicknameColor) || premiumKey("nicknameColor", a.NicknameColor))
+}
+
 type Profile struct {
+	EloWeek                       []int32
+	Appearance                    *ProfileAppearance
+	Elo                           int
+	EloGames                      int
 	AdminOverride                 bool
 	ID, Alias, Name, City, ClubID string
 	Stats                         Standing
@@ -139,6 +158,14 @@ func (g *Games) SavePlayer(ctx context.Context, a GameActor, w string, p Profile
 	if err != nil {
 		return "", err
 	}
+	if p.Appearance != nil {
+		if p.ID == "" || Rights(ctx).ID != p.ID {
+			return "", ErrGameForbidden
+		}
+		if !p.Appearance.valid() {
+			return "", ErrEntry
+		}
+	}
 	p.AdminOverride = p.AdminOverride && Rights(ctx).Site("profiles")
 	p.Alias = normalize(p.Alias)
 	p.Name = strings.TrimSpace(p.Name)
@@ -209,11 +236,21 @@ func (g *Games) Directory(ctx context.Context, a GameActor, w string) (Directory
 	if err != nil {
 		return Directory{}, err
 	}
-	games, err := g.List(ctx, a, w)
+	games, ratings, err := g.history(ctx, a, w)
 	if err != nil {
 		return Directory{}, err
 	}
 	d.calculate(games)
+	week := weeklyElo(games, time.Now())
+	for i := range d.Players {
+		p := &d.Players[i]
+		p.Elo = initialElo
+		p.EloWeek = week[p.ID]
+		if entry, ok := ratings[p.ID]; ok {
+			p.Elo = entry.rating
+			p.EloGames = entry.games
+		}
+	}
 	byEvent := map[string][]GameRecord{}
 	for _, g := range games {
 		if g.State.Round > 0 {

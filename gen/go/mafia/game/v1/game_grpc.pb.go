@@ -19,34 +19,42 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	GameService_Tournament_FullMethodName       = "/mafia.game.v1.GameService/Tournament"
-	GameService_Admin_FullMethodName            = "/mafia.game.v1.GameService/Admin"
-	GameService_Authenticate_FullMethodName     = "/mafia.game.v1.GameService/Authenticate"
-	GameService_GetAccount_FullMethodName       = "/mafia.game.v1.GameService/GetAccount"
-	GameService_ManageAccess_FullMethodName     = "/mafia.game.v1.GameService/ManageAccess"
-	GameService_UploadImage_FullMethodName      = "/mafia.game.v1.GameService/UploadImage"
-	GameService_SyncSpeechClock_FullMethodName  = "/mafia.game.v1.GameService/SyncSpeechClock"
-	GameService_Studio_FullMethodName           = "/mafia.game.v1.GameService/Studio"
-	GameService_ReadBroadcast_FullMethodName    = "/mafia.game.v1.GameService/ReadBroadcast"
-	GameService_GetDirectory_FullMethodName     = "/mafia.game.v1.GameService/GetDirectory"
-	GameService_SavePlayer_FullMethodName       = "/mafia.game.v1.GameService/SavePlayer"
-	GameService_SaveClub_FullMethodName         = "/mafia.game.v1.GameService/SaveClub"
-	GameService_DeleteClub_FullMethodName       = "/mafia.game.v1.GameService/DeleteClub"
-	GameService_DeleteEvent_FullMethodName      = "/mafia.game.v1.GameService/DeleteEvent"
-	GameService_CreateEvent_FullMethodName      = "/mafia.game.v1.GameService/CreateEvent"
-	GameService_SetRatingStatus_FullMethodName  = "/mafia.game.v1.GameService/SetRatingStatus"
-	GameService_PublishRound_FullMethodName     = "/mafia.game.v1.GameService/PublishRound"
-	GameService_ListGames_FullMethodName        = "/mafia.game.v1.GameService/ListGames"
-	GameService_CreateGame_FullMethodName       = "/mafia.game.v1.GameService/CreateGame"
-	GameService_GetGame_FullMethodName          = "/mafia.game.v1.GameService/GetGame"
-	GameService_DeleteGame_FullMethodName       = "/mafia.game.v1.GameService/DeleteGame"
-	GameService_ApplyGameCommand_FullMethodName = "/mafia.game.v1.GameService/ApplyGameCommand"
+	GameService_ListNews_FullMethodName          = "/mafia.game.v1.GameService/ListNews"
+	GameService_ManageNews_FullMethodName        = "/mafia.game.v1.GameService/ManageNews"
+	GameService_Tournament_FullMethodName        = "/mafia.game.v1.GameService/Tournament"
+	GameService_Admin_FullMethodName             = "/mafia.game.v1.GameService/Admin"
+	GameService_Authenticate_FullMethodName      = "/mafia.game.v1.GameService/Authenticate"
+	GameService_GetAccount_FullMethodName        = "/mafia.game.v1.GameService/GetAccount"
+	GameService_ManageAccess_FullMethodName      = "/mafia.game.v1.GameService/ManageAccess"
+	GameService_UploadImage_FullMethodName       = "/mafia.game.v1.GameService/UploadImage"
+	GameService_SyncSpeechClock_FullMethodName   = "/mafia.game.v1.GameService/SyncSpeechClock"
+	GameService_Studio_FullMethodName            = "/mafia.game.v1.GameService/Studio"
+	GameService_ReadBroadcast_FullMethodName     = "/mafia.game.v1.GameService/ReadBroadcast"
+	GameService_GetDirectory_FullMethodName      = "/mafia.game.v1.GameService/GetDirectory"
+	GameService_SavePlayer_FullMethodName        = "/mafia.game.v1.GameService/SavePlayer"
+	GameService_GetPlayerShop_FullMethodName     = "/mafia.game.v1.GameService/GetPlayerShop"
+	GameService_SelectProfileItem_FullMethodName = "/mafia.game.v1.GameService/SelectProfileItem"
+	GameService_GetClubTreasury_FullMethodName   = "/mafia.game.v1.GameService/GetClubTreasury"
+	GameService_SelectClubStyle_FullMethodName   = "/mafia.game.v1.GameService/SelectClubStyle"
+	GameService_SaveClub_FullMethodName          = "/mafia.game.v1.GameService/SaveClub"
+	GameService_DeleteClub_FullMethodName        = "/mafia.game.v1.GameService/DeleteClub"
+	GameService_DeleteEvent_FullMethodName       = "/mafia.game.v1.GameService/DeleteEvent"
+	GameService_CreateEvent_FullMethodName       = "/mafia.game.v1.GameService/CreateEvent"
+	GameService_SetRatingStatus_FullMethodName   = "/mafia.game.v1.GameService/SetRatingStatus"
+	GameService_PublishRound_FullMethodName      = "/mafia.game.v1.GameService/PublishRound"
+	GameService_ListGames_FullMethodName         = "/mafia.game.v1.GameService/ListGames"
+	GameService_CreateGame_FullMethodName        = "/mafia.game.v1.GameService/CreateGame"
+	GameService_GetGame_FullMethodName           = "/mafia.game.v1.GameService/GetGame"
+	GameService_DeleteGame_FullMethodName        = "/mafia.game.v1.GameService/DeleteGame"
+	GameService_ApplyGameCommand_FullMethodName  = "/mafia.game.v1.GameService/ApplyGameCommand"
 )
 
 // GameServiceClient is the client API for GameService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type GameServiceClient interface {
+	ListNews(ctx context.Context, in *ListNewsRequest, opts ...grpc.CallOption) (*ListNewsResponse, error)
+	ManageNews(ctx context.Context, in *ManageNewsRequest, opts ...grpc.CallOption) (*ManageNewsResponse, error)
 	Tournament(ctx context.Context, in *TournamentRequest, opts ...grpc.CallOption) (*TournamentResponse, error)
 	Admin(ctx context.Context, in *AdminRequest, opts ...grpc.CallOption) (*AdminResponse, error)
 	Authenticate(ctx context.Context, in *AuthenticateRequest, opts ...grpc.CallOption) (*AuthenticateResponse, error)
@@ -58,6 +66,10 @@ type GameServiceClient interface {
 	ReadBroadcast(ctx context.Context, in *ReadBroadcastRequest, opts ...grpc.CallOption) (*ReadBroadcastResponse, error)
 	GetDirectory(ctx context.Context, in *GetDirectoryRequest, opts ...grpc.CallOption) (*GetDirectoryResponse, error)
 	SavePlayer(ctx context.Context, in *SavePlayerRequest, opts ...grpc.CallOption) (*SavePlayerResponse, error)
+	GetPlayerShop(ctx context.Context, in *GetPlayerShopRequest, opts ...grpc.CallOption) (*GetPlayerShopResponse, error)
+	SelectProfileItem(ctx context.Context, in *SelectProfileItemRequest, opts ...grpc.CallOption) (*SelectProfileItemResponse, error)
+	GetClubTreasury(ctx context.Context, in *GetClubTreasuryRequest, opts ...grpc.CallOption) (*GetClubTreasuryResponse, error)
+	SelectClubStyle(ctx context.Context, in *SelectClubStyleRequest, opts ...grpc.CallOption) (*SelectClubStyleResponse, error)
 	SaveClub(ctx context.Context, in *SaveClubRequest, opts ...grpc.CallOption) (*SaveClubResponse, error)
 	DeleteClub(ctx context.Context, in *DeleteClubRequest, opts ...grpc.CallOption) (*DeleteClubResponse, error)
 	DeleteEvent(ctx context.Context, in *DeleteEventRequest, opts ...grpc.CallOption) (*DeleteEventResponse, error)
@@ -77,6 +89,26 @@ type gameServiceClient struct {
 
 func NewGameServiceClient(cc grpc.ClientConnInterface) GameServiceClient {
 	return &gameServiceClient{cc}
+}
+
+func (c *gameServiceClient) ListNews(ctx context.Context, in *ListNewsRequest, opts ...grpc.CallOption) (*ListNewsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListNewsResponse)
+	err := c.cc.Invoke(ctx, GameService_ListNews_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) ManageNews(ctx context.Context, in *ManageNewsRequest, opts ...grpc.CallOption) (*ManageNewsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ManageNewsResponse)
+	err := c.cc.Invoke(ctx, GameService_ManageNews_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *gameServiceClient) Tournament(ctx context.Context, in *TournamentRequest, opts ...grpc.CallOption) (*TournamentResponse, error) {
@@ -183,6 +215,46 @@ func (c *gameServiceClient) SavePlayer(ctx context.Context, in *SavePlayerReques
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SavePlayerResponse)
 	err := c.cc.Invoke(ctx, GameService_SavePlayer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) GetPlayerShop(ctx context.Context, in *GetPlayerShopRequest, opts ...grpc.CallOption) (*GetPlayerShopResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPlayerShopResponse)
+	err := c.cc.Invoke(ctx, GameService_GetPlayerShop_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) SelectProfileItem(ctx context.Context, in *SelectProfileItemRequest, opts ...grpc.CallOption) (*SelectProfileItemResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SelectProfileItemResponse)
+	err := c.cc.Invoke(ctx, GameService_SelectProfileItem_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) GetClubTreasury(ctx context.Context, in *GetClubTreasuryRequest, opts ...grpc.CallOption) (*GetClubTreasuryResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetClubTreasuryResponse)
+	err := c.cc.Invoke(ctx, GameService_GetClubTreasury_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gameServiceClient) SelectClubStyle(ctx context.Context, in *SelectClubStyleRequest, opts ...grpc.CallOption) (*SelectClubStyleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SelectClubStyleResponse)
+	err := c.cc.Invoke(ctx, GameService_SelectClubStyle_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -303,6 +375,8 @@ func (c *gameServiceClient) ApplyGameCommand(ctx context.Context, in *ApplyGameC
 // All implementations must embed UnimplementedGameServiceServer
 // for forward compatibility.
 type GameServiceServer interface {
+	ListNews(context.Context, *ListNewsRequest) (*ListNewsResponse, error)
+	ManageNews(context.Context, *ManageNewsRequest) (*ManageNewsResponse, error)
 	Tournament(context.Context, *TournamentRequest) (*TournamentResponse, error)
 	Admin(context.Context, *AdminRequest) (*AdminResponse, error)
 	Authenticate(context.Context, *AuthenticateRequest) (*AuthenticateResponse, error)
@@ -314,6 +388,10 @@ type GameServiceServer interface {
 	ReadBroadcast(context.Context, *ReadBroadcastRequest) (*ReadBroadcastResponse, error)
 	GetDirectory(context.Context, *GetDirectoryRequest) (*GetDirectoryResponse, error)
 	SavePlayer(context.Context, *SavePlayerRequest) (*SavePlayerResponse, error)
+	GetPlayerShop(context.Context, *GetPlayerShopRequest) (*GetPlayerShopResponse, error)
+	SelectProfileItem(context.Context, *SelectProfileItemRequest) (*SelectProfileItemResponse, error)
+	GetClubTreasury(context.Context, *GetClubTreasuryRequest) (*GetClubTreasuryResponse, error)
+	SelectClubStyle(context.Context, *SelectClubStyleRequest) (*SelectClubStyleResponse, error)
 	SaveClub(context.Context, *SaveClubRequest) (*SaveClubResponse, error)
 	DeleteClub(context.Context, *DeleteClubRequest) (*DeleteClubResponse, error)
 	DeleteEvent(context.Context, *DeleteEventRequest) (*DeleteEventResponse, error)
@@ -335,6 +413,12 @@ type GameServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedGameServiceServer struct{}
 
+func (UnimplementedGameServiceServer) ListNews(context.Context, *ListNewsRequest) (*ListNewsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListNews not implemented")
+}
+func (UnimplementedGameServiceServer) ManageNews(context.Context, *ManageNewsRequest) (*ManageNewsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ManageNews not implemented")
+}
 func (UnimplementedGameServiceServer) Tournament(context.Context, *TournamentRequest) (*TournamentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Tournament not implemented")
 }
@@ -367,6 +451,18 @@ func (UnimplementedGameServiceServer) GetDirectory(context.Context, *GetDirector
 }
 func (UnimplementedGameServiceServer) SavePlayer(context.Context, *SavePlayerRequest) (*SavePlayerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SavePlayer not implemented")
+}
+func (UnimplementedGameServiceServer) GetPlayerShop(context.Context, *GetPlayerShopRequest) (*GetPlayerShopResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPlayerShop not implemented")
+}
+func (UnimplementedGameServiceServer) SelectProfileItem(context.Context, *SelectProfileItemRequest) (*SelectProfileItemResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SelectProfileItem not implemented")
+}
+func (UnimplementedGameServiceServer) GetClubTreasury(context.Context, *GetClubTreasuryRequest) (*GetClubTreasuryResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetClubTreasury not implemented")
+}
+func (UnimplementedGameServiceServer) SelectClubStyle(context.Context, *SelectClubStyleRequest) (*SelectClubStyleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SelectClubStyle not implemented")
 }
 func (UnimplementedGameServiceServer) SaveClub(context.Context, *SaveClubRequest) (*SaveClubResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SaveClub not implemented")
@@ -420,6 +516,42 @@ func RegisterGameServiceServer(s grpc.ServiceRegistrar, srv GameServiceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&GameService_ServiceDesc, srv)
+}
+
+func _GameService_ListNews_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListNewsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).ListNews(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_ListNews_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).ListNews(ctx, req.(*ListNewsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_ManageNews_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ManageNewsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).ManageNews(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_ManageNews_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).ManageNews(ctx, req.(*ManageNewsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _GameService_Tournament_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -616,6 +748,78 @@ func _GameService_SavePlayer_Handler(srv interface{}, ctx context.Context, dec f
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(GameServiceServer).SavePlayer(ctx, req.(*SavePlayerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_GetPlayerShop_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPlayerShopRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).GetPlayerShop(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_GetPlayerShop_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).GetPlayerShop(ctx, req.(*GetPlayerShopRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_SelectProfileItem_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SelectProfileItemRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).SelectProfileItem(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_SelectProfileItem_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).SelectProfileItem(ctx, req.(*SelectProfileItemRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_GetClubTreasury_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetClubTreasuryRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).GetClubTreasury(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_GetClubTreasury_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).GetClubTreasury(ctx, req.(*GetClubTreasuryRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GameService_SelectClubStyle_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SelectClubStyleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GameServiceServer).SelectClubStyle(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GameService_SelectClubStyle_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GameServiceServer).SelectClubStyle(ctx, req.(*SelectClubStyleRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -826,6 +1030,14 @@ var GameService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*GameServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
+			MethodName: "ListNews",
+			Handler:    _GameService_ListNews_Handler,
+		},
+		{
+			MethodName: "ManageNews",
+			Handler:    _GameService_ManageNews_Handler,
+		},
+		{
 			MethodName: "Tournament",
 			Handler:    _GameService_Tournament_Handler,
 		},
@@ -868,6 +1080,22 @@ var GameService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SavePlayer",
 			Handler:    _GameService_SavePlayer_Handler,
+		},
+		{
+			MethodName: "GetPlayerShop",
+			Handler:    _GameService_GetPlayerShop_Handler,
+		},
+		{
+			MethodName: "SelectProfileItem",
+			Handler:    _GameService_SelectProfileItem_Handler,
+		},
+		{
+			MethodName: "GetClubTreasury",
+			Handler:    _GameService_GetClubTreasury_Handler,
+		},
+		{
+			MethodName: "SelectClubStyle",
+			Handler:    _GameService_SelectClubStyle_Handler,
 		},
 		{
 			MethodName: "SaveClub",

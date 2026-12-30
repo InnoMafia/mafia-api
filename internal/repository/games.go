@@ -25,14 +25,14 @@ func (d *Database) EnsureGamesSchema(ctx context.Context) error {
 type gameScanner interface{ Scan(...any) error }
 
 func scanGame(row gameScanner) (usecase.GameRecord, error) { return readRecord(row, false) }
-func readRecord(row gameScanner, meta bool) (usecase.GameRecord, error) {
+func readRecord(row gameScanner, meta bool, extra ...any) (usecase.GameRecord, error) {
 	var game usecase.GameRecord
 	var state []byte
 	args := []any{&game.ID, &game.Number, &game.Revision, &state, &game.State.EventID, &game.CreatedAt}
 	if meta {
-		args = append(args, &game.JudgeID, &game.EventName, &game.ClubName, &game.Archived, &game.Closed, &game.AnnulReason, &game.CiEnabled, &game.CiStages)
+		args = append(args, &game.JudgeID, &game.EventName, &game.ClubName, &game.Archived, &game.Closed, &game.AnnulReason, &game.CiEnabled, &game.CiStages, &game.EloVerified, &game.EloHidden, &game.EloTest, &game.EloAccounts)
 	}
-	err := row.Scan(args...)
+	err := row.Scan(append(args, extra...)...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return game, usecase.ErrGameNotFound
 	}
@@ -83,13 +83,20 @@ func insertGame(ctx context.Context, tx pgx.Tx, club string, state judge.State) 
 }
 
 // The public history must never be used to authorize writes to archived games.
-const historySelect = `SELECT g.id,g.number,g.revision,g.state,g.event_id,g.created_at,
+const historyColumns = `SELECT g.id,g.number,g.revision,g.state,g.event_id,g.created_at,
  coalesce(g.judge_id,''),coalesce(g.event_name,e.name),coalesce(g.club_name,c.name),
  e.deleted_at IS NOT NULL OR c.deleted_at IS NOT NULL,
- e.rating_closed OR coalesce(e.tournament->>'Closed','false')='true',coalesce(g.annul_reason,''), e.ci_enabled, CASE WHEN e.ci_enabled THEN e.tournament->'Stages' END
- FROM games g JOIN events e ON e.id=g.event_id AND e.workspace=g.club_id
- JOIN clubs c ON c.id=e.club_id AND c.workspace=e.workspace
- WHERE g.club_id=$1 AND g.deleted_at IS NULL `
+ e.rating_closed OR coalesce(e.tournament->>'Closed','false')='true',coalesce(g.annul_reason,''), e.ci_enabled, CASE WHEN e.ci_enabled THEN e.tournament->'Stages' END,
+ c.elo_verified, coalesce(e.tournament#>>'{Settings,Hidden}','false')='true',
+ coalesce(e.tournament#>>'{Settings,Test}','false')='true',
+ CASE WHEN c.elo_verified AND g.state->>'outcome' IS NOT NULL THEN
+ (SELECT count(DISTINCT a.player_id)=10 FROM jsonb_array_elements(g.state->'players') seat
+ JOIN accounts a ON a.player_id=seat->>'profileId' AND a.workspace=g.club_id)
+ ELSE false END`
+const historyTables = ` FROM games g JOIN events e ON e.id=g.event_id AND e.workspace=g.club_id
+ JOIN clubs c ON c.id=e.club_id AND c.workspace=e.workspace`
+const historyWhere = ` WHERE g.club_id=$1 AND g.deleted_at IS NULL `
+const historySelect = historyColumns + historyTables + historyWhere
 
 func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRecord, error) {
 	visible := []string{}
@@ -108,7 +115,7 @@ func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRe
  AND ((e.deleted_at IS NULL AND c.deleted_at IS NULL AND g.event_id=ANY($2::text[]))
  OR (coalesce(e.tournament->'Settings'->>'Hidden','false')<>'true'
  AND ((e.deleted_at IS NULL AND c.deleted_at IS NULL) OR g.state->>'outcome' IS NOT NULL)))
- ORDER BY g.created_at DESC,g.number DESC`, club, visible)
+ ORDER BY g.created_at DESC,g.number DESC,g.id DESC`, club, visible)
 	if err != nil {
 		return nil, err
 	}

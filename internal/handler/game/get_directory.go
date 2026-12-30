@@ -13,16 +13,21 @@ func (s *Service) GetDirectory(ctx context.Context, q *v.GetDirectoryRequest) (*
 	}
 	result := &v.GetDirectoryResponse{}
 	for _, p := range data.Players {
-		result.Players = append(result.Players, &v.PlayerProfile{Id: p.ID, Alias: p.Alias, Name: p.Name, City: p.City, ClubId: p.ClubID, Stats: standing(p.Stats)})
+		player := &v.PlayerProfile{EloWeek: p.EloWeek, Elo: int32(p.Elo), EloGames: int32(p.EloGames), Id: p.ID, Alias: p.Alias, Name: p.Name, City: p.City, ClubId: p.ClubID, Stats: standing(p.Stats)}
+		if a := p.Appearance; a != nil {
+			player.Appearance = &v.ProfileAppearance{Frame: a.Frame, Background: a.Background, NicknameColor: a.NicknameColor}
+		}
+		result.Players = append(result.Players, player)
 	}
 	for _, c := range data.Clubs {
-		result.Clubs = append(result.Clubs, &v.ClubProfile{Id: c.ID, Alias: c.Alias, Name: c.Name, City: c.City, Description: c.Description, Address: c.Address, Telegram: c.Telegram, Vk: c.VK, OwnerId: c.OwnerID})
+		result.Clubs = append(result.Clubs, &v.ClubProfile{ClubStyle: c.ClubStyle, EloVerified: c.EloVerified, Id: c.ID, Alias: c.Alias, Name: c.Name, City: c.City, Description: c.Description, Address: c.Address, Telegram: c.Telegram, Vk: c.VK, OwnerId: c.OwnerID})
 	}
 	for _, e := range data.Events {
 		item := &v.Event{Id: e.ID, Name: e.Name, Kind: e.Kind, Method: e.Method, ClubId: e.ClubID, CiEnabled: e.CiEnabled, Rounds: int32(e.Rounds), Roster: e.Roster, Closed: e.Closed}
 		if e.Kind == "tournaments" {
 			settings := e.Tournament.Settings
 			item.City, item.StartDate, item.Days = settings.City, settings.Date, int32(settings.Days)
+			item.Cost, item.Currency = settings.Cost, settings.Currency
 			for _, stage := range e.Tournament.Stages {
 				item.PlannedRounds += int32(stage.Rounds)
 			}

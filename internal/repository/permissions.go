@@ -31,10 +31,11 @@ func permissions(ctx context.Context, db querier, w string, u usecase.Identity, 
  UNION ALL SELECT 'child_'||e.kind,e.id,e.club_id FROM active_events e WHERE e.workspace=$1 AND e.club_id IN(SELECT target FROM delegations WHERE workspace=$1 AND scope='club' AND player_id=$2)
  UNION ALL SELECT 'club_judge',club_id,'' FROM players WHERE workspace=$1 AND id=$2 AND club_judge AND club_id IS NOT NULL
  UNION ALL SELECT 'judge',e.id,'' FROM active_events e JOIN players p ON p.club_id=e.club_id AND p.workspace=e.workspace WHERE e.workspace=$1 AND e.kind='ratings' AND p.id=$2 AND p.club_judge
- UNION ALL SELECT s.role,s.event_id,'' FROM event_staff s JOIN active_events e ON e.id=s.event_id WHERE e.workspace=$1 AND s.player_id=$2
+ UNION ALL SELECT s.role,s.event_id,'' FROM event_staff s JOIN active_events e ON e.id=s.event_id WHERE e.workspace=$1 AND s.player_id=$2 AND (s.role<>'operator' OR e.kind='tournaments')
  UNION ALL SELECT 'referee',id,tournament->'Judges'->>$2 FROM active_events WHERE workspace=$1 AND tournament->'Judges' ? $2
  UNION ALL SELECT 'cooldown',id,to_char(alias_available_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM players WHERE $4 AND workspace=$1 AND id=$2 AND alias_available_at>now()
  UNION ALL SELECT 'cooldown',id,to_char(alias_available_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.MS"Z"') FROM active_clubs WHERE $4 AND workspace=$1 AND owner_id=$2 AND alias_available_at>now()
+ UNION ALL SELECT 'frame',id,appearance->>'frame' FROM players WHERE $4 AND workspace=$1 AND id=$2 AND appearance->>'frame' IS NOT NULL
  UNION ALL SELECT 'image',scope||':'||target,version FROM media WHERE $4 AND workspace=$1`, w, u.ID, u.Admin, view == accountView)
 	if err != nil {
 		return p, err
@@ -61,6 +62,9 @@ func permissions(ctx context.Context, db querier, w string, u usecase.Identity, 
 		case "club":
 			p.Clubs[id] = true
 		case "tournaments", "ratings":
+			if kind == "tournaments" {
+				p.Operator[id] = true
+			}
 			p.Manage[id] = true
 			p.Judge[id] = true
 		case "judge":
@@ -69,6 +73,8 @@ func permissions(ctx context.Context, db querier, w string, u usecase.Identity, 
 			p.Operator[id] = true
 		case "cooldown":
 			p.AliasAvailable[id] = detail
+		case "frame":
+			p.AvatarFrame = detail
 		case "image":
 			p.Images[id] = detail
 		}
@@ -85,7 +91,7 @@ func permissions(ctx context.Context, db querier, w string, u usecase.Identity, 
 	includeRegistered := len(p.Extra) > 0 || u.Admin || len(p.Clubs) > 0 || len(p.Organizer) > 0 || len(p.Judge) > 0
 	rows, err = db.Query(ctx, `SELECT scope,target,player_id,status,'' FROM applications WHERE workspace=$1 AND scope='club' AND target IN (SELECT id FROM active_clubs)
  UNION ALL SELECT 'club',club_id,id,'assigned','judge' FROM players WHERE workspace=$1 AND club_id IS NOT NULL AND club_judge
- UNION ALL SELECT CASE e.kind WHEN 'ratings' THEN 'rating' ELSE 'tournament' END,s.event_id,s.player_id,'assigned',s.role FROM event_staff s JOIN active_events e ON e.id=s.event_id WHERE e.workspace=$1
+ UNION ALL SELECT CASE e.kind WHEN 'ratings' THEN 'rating' ELSE 'tournament' END,s.event_id,s.player_id,'assigned',s.role FROM event_staff s JOIN active_events e ON e.id=s.event_id WHERE e.workspace=$1 AND (s.role<>'operator' OR e.kind='tournaments')
  UNION ALL SELECT 'registered','',player_id,'','' FROM accounts a WHERE $2 AND workspace=$1 AND NOT a.blocked AND EXISTS(SELECT FROM players p WHERE p.id=a.player_id AND p.merged_into IS NULL)`, w, includeRegistered)
 	if err != nil {
 		return p, err

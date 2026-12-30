@@ -33,7 +33,7 @@ func apiError(err error) error {
 		return status.Error(codes.ResourceExhausted, err.Error())
 	case errors.Is(err, usecase.ErrAlias), errors.Is(err, usecase.ErrRound):
 		return status.Error(codes.AlreadyExists, err.Error())
-	case errors.Is(err, usecase.ErrClubMembership), errors.Is(err, usecase.ErrClubOwner),
+	case errors.Is(err, usecase.ErrPlayerFunds), errors.Is(err, usecase.ErrStyleFunds), errors.Is(err, usecase.ErrClubMembership), errors.Is(err, usecase.ErrClubOwner),
 		errors.Is(err, usecase.ErrUnfinished), errors.Is(err, usecase.ErrAliasCooldown), errors.Is(err, usecase.ErrAdminConflict), errors.Is(err, usecase.ErrMergeConflict):
 		return status.Error(codes.FailedPrecondition, err.Error())
 	case errors.Is(err, usecase.ErrReason), errors.Is(err, usecase.ErrEntry), errors.Is(err, usecase.ErrTelegram), errors.Is(err, usecase.ErrVK):

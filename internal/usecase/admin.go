@@ -76,7 +76,7 @@ func (a *Access) Admin(ctx context.Context, c AdminCommand) (map[string]any, err
 		if !validText(c.Reason, 3, 300) {
 			return nil, ErrReason
 		}
-	case "list", "log", "unblock", "transfer", "restoreEvent", "restoreGame", "trashGame":
+	case "verifyElo", "revokeElo", "list", "log", "unblock", "transfer", "restoreEvent", "restoreGame", "trashGame":
 	default:
 		return nil, ErrEntry
 	}

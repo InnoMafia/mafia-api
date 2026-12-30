@@ -10,6 +10,7 @@ import (
 )
 
 type TournamentSettings struct {
+	Description                                                                               string
 	Head, Region, Country, City, Address, Date, Currency, Series, SeriesStage, Social, Stream string
 	Days, Capacity                                                                            int
 	Cost                                                                                      float64
@@ -198,6 +199,10 @@ func (s *Schedule) apply(id, action string, in TournamentInput) error {
 		s.Settings.Hidden = in.Settings.Hidden
 	case "settings":
 		x := in.Settings
+		x.Description = strings.TrimSpace(x.Description)
+		if !validText(x.Description, 0, 1000) {
+			return invalid("Проверьте описание турнира, максимум 1000 символов")
+		}
 		if x.Date != "" {
 			if _, err := time.Parse("2006-01-02", x.Date); err != nil {
 				return ErrEntry

@@ -8,6 +8,15 @@ import "google/protobuf/struct.proto";
 option go_package = "github.com/InnoMafia/mafia-api/gen/go/mafia/game/v1;gamev1";
 
 service GameService {
+  rpc ListNews(ListNewsRequest) returns (ListNewsResponse) {
+    option (google.api.http) = {get: "/api/v1/news"};
+  }
+  rpc ManageNews(ManageNewsRequest) returns (ManageNewsResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/admin/news"
+      body: "*"
+    };
+  }
   rpc Tournament(TournamentRequest) returns (TournamentResponse) {
     option (google.api.http) = {
       post: "/api/v1/tournaments/{event_id}"
@@ -65,6 +74,24 @@ service GameService {
   rpc SavePlayer(SavePlayerRequest) returns (SavePlayerResponse) {
     option (google.api.http) = {
       post: "/api/v1/players"
+      body: "*"
+    };
+  }
+  rpc GetPlayerShop(GetPlayerShopRequest) returns (GetPlayerShopResponse) {
+    option (google.api.http) = {get: "/api/v1/shop"};
+  }
+  rpc SelectProfileItem(SelectProfileItemRequest) returns (SelectProfileItemResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/shop"
+      body: "*"
+    };
+  }
+  rpc GetClubTreasury(GetClubTreasuryRequest) returns (GetClubTreasuryResponse) {
+    option (google.api.http) = {get: "/api/v1/clubs/{id}/treasury"};
+  }
+  rpc SelectClubStyle(SelectClubStyleRequest) returns (SelectClubStyleResponse) {
+    option (google.api.http) = {
+      post: "/api/v1/clubs/{id}/style"
       body: "*"
     };
   }
@@ -194,6 +221,8 @@ message Game {
 }
 
 message GameSummary {
+  // Empty only when this game is included in global Elo.
+  string elo_exclusion = 18;
   bool ci_enabled = 17;
   bool archived = 11;
   string event_name = 12;
@@ -216,7 +245,15 @@ message GameSummary {
   int32 table = 7;
 }
 
+message EloChange {
+  int32 after = 1;
+  int32 delta = 2;
+  int32 team = 3;
+  int32 individual = 4;
+}
+
 message PlayerResult {
+  EloChange elo = 9;
   int32 place = 1;
   string name = 2;
   string role = 3;
@@ -246,7 +283,18 @@ message GetDirectoryResponse {
   repeated Event events = 3;
 }
 
+message ProfileAppearance {
+  string frame = 1;
+  string background = 2;
+  string nickname_color = 3;
+}
+
 message PlayerProfile {
+  // Rated deltas per 24-hour interval, oldest first. Empty if inactive this week.
+  repeated int32 elo_week = 10;
+  ProfileAppearance appearance = 9;
+  int32 elo = 7;
+  int32 elo_games = 8;
   string id = 1;
   string alias = 2;
   string name = 3;
@@ -256,6 +304,8 @@ message PlayerProfile {
 }
 
 message ClubProfile {
+  string club_style = 11;
+  bool elo_verified = 10;
   string id = 1;
   string alias = 2;
   string name = 3;
@@ -283,6 +333,8 @@ message Event {
   string start_date = 12;
   int32 days = 13;
   int32 planned_rounds = 14;
+  double cost = 16;
+  string currency = 17;
 }
 
 message Standing {
@@ -297,6 +349,8 @@ message Standing {
 }
 
 message SavePlayerRequest {
+  // Omit to keep the current appearance.
+  ProfileAppearance appearance = 7;
   string id = 1;
   string alias = 2;
   string name = 3;
@@ -308,6 +362,76 @@ message SavePlayerRequest {
 message SavePlayerResponse {
   string alias = 1;
 }
+
+message GetPlayerShopRequest {}
+
+message ProfileItem {
+  string category = 1;
+  string key = 2;
+  int32 price = 3;
+  bool owned = 4;
+}
+
+message GetPlayerShopResponse {
+  int32 balance = 1;
+  int32 points_per_win = 2;
+  repeated ProfileItem items = 3;
+  int32 shortfall = 4;
+}
+
+message SelectProfileItemRequest {
+  string category = 1;
+  string key = 2;
+  int32 confirmed_price = 3;
+}
+
+message SelectProfileItemResponse {}
+
+message GetClubTreasuryRequest {
+  string id = 1;
+}
+
+message ClubReward {
+  string kind = 1;
+  int32 count = 2;
+  int32 points_each = 3;
+}
+
+message ClubGameReward {
+  string game_id = 1;
+  int32 number = 2;
+  string event_name = 3;
+  string date = 4;
+  int32 wins = 5;
+  bool hosted = 6;
+  int32 points = 7;
+}
+
+message GetClubTreasuryResponse {
+  int32 balance = 1;
+  repeated ClubReward rewards = 2;
+  repeated ClubGameReward recent = 3;
+  int32 games_per_milestone = 4;
+  repeated ClubStyle styles = 5;
+  int32 spent = 6;
+  int32 shortfall = 7;
+}
+
+message ClubStyle {
+  string key = 1;
+  int32 price = 2;
+  bool owned = 3;
+  bool active = 4;
+}
+
+message SelectClubStyleRequest {
+  string id = 1;
+  string style = 2;
+  // Zero for an owned style. New purchases require the confirmed price.
+  int32 confirmed_price = 3;
+}
+
+message SelectClubStyleResponse {}
 
 message SaveClubRequest {
   string id = 1;
@@ -449,4 +573,31 @@ message TournamentRequest {
 
 message TournamentResponse {
   google.protobuf.Struct data = 1;
+}
+
+message NewsPost {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+  string category = 4;
+  reserved 5, 6;
+  reserved "link", "pinned";
+  string published_at = 7;
+  int32 revision = 8;
+}
+message ListNewsRequest {
+  int32 offset = 1;
+}
+message ListNewsResponse {
+  repeated NewsPost posts = 1;
+  bool has_more = 2;
+}
+message ManageNewsRequest {
+  string action = 1;
+  NewsPost post = 2;
+  int32 offset = 3;
+}
+message ManageNewsResponse {
+  repeated NewsPost posts = 1;
+  bool has_more = 2;
 }

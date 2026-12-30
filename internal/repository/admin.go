@@ -120,6 +120,8 @@ func adminUpdate(ctx context.Context, tx pgx.Tx, w string, c usecase.AdminComman
 			return err
 		}
 		return nil
+	case "verifyElo", "revokeElo":
+		return changed(tx.Exec(ctx, "UPDATE clubs SET elo_verified=$3 WHERE workspace=$1 AND id=$2 AND deleted_at IS NULL AND elo_verified<>$3", w, c.Target, c.Action == "verifyElo"))
 	case "promote", "demote":
 		if err := changed(tx.Exec(ctx, "UPDATE accounts SET admin=$3"+account+" AND NOT blocked", w, c.Target, c.Action == "promote")); err != nil {
 			return err

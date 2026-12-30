@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/InnoMafia/mafia-api/internal/usecase"
 	"github.com/jackc/pgx/v5"
+	"slices"
 )
 
 type querier interface {
@@ -26,6 +27,13 @@ func loadGrants(ctx context.Context, db querier, w string, p *usecase.Permission
 		var g usecase.Grant
 		if err = rows.Scan(&g.Scope, &g.Target, &g.Player, &g.Label, &g.Permissions, &g.ExpiresAt, &g.UntilFinish); err != nil {
 			return err
+		}
+		// Ignore obsolete rating operators, retaining other rights on mixed grants.
+		if g.Scope == "rating" {
+			g.Permissions = slices.DeleteFunc(g.Permissions, func(key string) bool { return key == "broadcast" })
+			if len(g.Permissions) == 0 {
+				continue
+			}
 		}
 		if g.Player == p.ID {
 			p.AddGrant(g, children[g.Target])

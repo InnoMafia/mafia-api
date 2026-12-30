@@ -24,17 +24,20 @@ func (a GameActor) canJudge(club string) bool {
 }
 
 type GameRecord struct {
-	CiEnabled                                 bool
-	CiStages                                  []Stage
-	ciSeat                                    int
-	ciPoints                                  float64
-	JudgeID, EventName, ClubName, AnnulReason string
-	Archived, Closed                          bool
-	CreatedAt                                 time.Time
-	ID                                        string
-	Number                                    int
-	Revision                                  int
-	State                                     judge.State
+	EloVerified, EloHidden, EloTest, EloAccounts bool
+	EloExclusion                                 string
+	Elo                                          []EloChange
+	CiEnabled                                    bool
+	CiStages                                     []Stage
+	ciSeat                                       int
+	ciPoints                                     float64
+	JudgeID, EventName, ClubName, AnnulReason    string
+	Archived, Closed                             bool
+	CreatedAt                                    time.Time
+	ID                                           string
+	Number                                       int
+	Revision                                     int
+	State                                        judge.State
 }
 
 type PreviousSeating func() ([]judge.Player, error)
@@ -65,14 +68,20 @@ func (g *Games) CreateInEvent(ctx context.Context, actor GameActor, club string,
 }
 
 func (g *Games) List(ctx context.Context, actor GameActor, club string) ([]GameRecord, error) {
+	games, _, err := g.history(ctx, actor, club)
+	return games, err
+}
+
+func (g *Games) history(ctx context.Context, actor GameActor, club string) ([]GameRecord, map[string]eloStanding, error) {
 	if !actor.canJudge(club) {
-		return nil, ErrGameForbidden
+		return nil, nil, ErrGameForbidden
 	}
 	games, err := g.repo.ListGames(ctx, club)
-	if err == nil {
-		calculateCi(games, nil)
+	if err != nil {
+		return nil, nil, err
 	}
-	return games, err
+	calculateCi(games, nil)
+	return games, calculateElo(games), nil
 }
 
 func (g *Games) Get(ctx context.Context, actor GameActor, club, id string) (GameRecord, error) {
