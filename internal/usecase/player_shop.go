@@ -17,6 +17,7 @@ type ProfileItem struct {
 }
 
 type PlayerShop struct {
+	owned              map[[2]string]bool
 	Balance, Shortfall int
 	Items              []ProfileItem
 }
@@ -39,19 +40,25 @@ func (g *Games) PlayerShop(ctx context.Context, actor GameActor, workspace strin
 	return repo.PlayerShop(ctx, workspace, player, choice)
 }
 
-var premium = []ProfileItem{
-	{Category: "background", Key: "moonlight", Price: 50},
-	{Category: "background", Key: "amethyst", Price: 50},
-	{Category: "background", Key: "deco", Price: 50},
-	{Category: "frame", Key: "orbit", Price: 30},
-	{Category: "frame", Key: "prism", Price: 30},
-	{Category: "frame", Key: "carat", Price: 30},
-	{Category: "nicknameColor", Key: "lagoon", Price: 10},
-	{Category: "nicknameColor", Key: "sakura", Price: 10},
-	{Category: "nicknameColor", Key: "amber", Price: 10},
-}
+var backgroundKeys = []string{"moonlight", "amethyst", "deco", "chicago", "eclipse", "north", "midnight", "sakura", "dune", "silver"}
+
+var premium = func() []ProfileItem {
+	items := make([]ProfileItem, 0, 30)
+	add := func(category string, price int, keys ...string) {
+		for _, key := range keys {
+			items = append(items, ProfileItem{Category: category, Key: key, Price: price})
+		}
+	}
+	add("background", 50, backgroundKeys...)
+	add("frame", 30, "orbit", "prism", "carat", "ruby", "mint", "rose", "frost", "copper", "jade", "indigo")
+	add("nicknameColor", 10, "lagoon", "sakura", "amber", "coral", "lilac", "mint", "champagne", "ice", "iris", "lime")
+	return items
+}()
 
 func premiumKey(category, key string) bool {
+	if customKey.MatchString(key) {
+		return true
+	}
 	for _, item := range premium {
 		if item.Category == category && item.Key == key {
 			return true
@@ -77,13 +84,13 @@ func (a ProfileAppearance) CanEquip(purchases []ProfileItem) bool {
 	if !a.valid() {
 		return false
 	}
-	for _, item := range premium {
-		if *a.field(item.Category) != item.Key {
+	for category, key := range map[string]string{"frame": a.Frame, "background": a.Background, "nicknameColor": a.NicknameColor} {
+		if !premiumKey(category, key) {
 			continue
 		}
 		found := false
 		for _, paid := range purchases {
-			if paid.Category == item.Category && paid.Key == item.Key {
+			if paid.Category == category && paid.Key == key {
 				found = true
 				break
 			}
@@ -125,7 +132,7 @@ func NewPlayerShop(earned int, purchases []ProfileItem) PlayerShop {
 		amount -= p.Price
 		owned[[2]string{p.Category, p.Key}] = true
 	}
-	s := PlayerShop{Balance: max(0, amount), Shortfall: max(0, -amount)}
+	s := PlayerShop{owned: owned, Balance: max(0, amount), Shortfall: max(0, -amount)}
 	for _, item := range premium {
 		item.Owned = owned[[2]string{item.Category, item.Key}]
 		s.Items = append(s.Items, item)

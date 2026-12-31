@@ -443,6 +443,7 @@ message SaveClubRequest {
   string address = 7;
   string telegram = 8;
   string vk = 9;
+  bytes logo = 10;
 }
 
 message SaveClubResponse {
@@ -469,6 +470,8 @@ message CreateEventRequest {
   int32 minimum = 5 [deprecated = true];
   bool ci_enabled = 7;
   string id = 6;
+  bytes logo = 8;
+  google.protobuf.Struct tournament_settings = 9;
 }
 
 message CreateEventResponse {

@@ -101,13 +101,18 @@ const historySelect = historyColumns + historyTables + historyWhere
 func (d *Database) ListGames(ctx context.Context, club string) ([]usecase.GameRecord, error) {
 	visible := []string{}
 	p := usecase.Rights(ctx)
-	for event, ok := range p.Judge {
+	for event, ok := range p.Manage {
 		if ok {
 			visible = append(visible, event)
 		}
 	}
+	for id, ok := range p.Organizer {
+		if ok {
+			visible = append(visible, id)
+		}
+	}
 	for id := range p.Extra {
-		if p.Has(id, "play") || p.Has(id, "publish") || p.Has(id, "edit") {
+		if p.Has(id, "publish") {
 			visible = append(visible, id)
 		}
 	}

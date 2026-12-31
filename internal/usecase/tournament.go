@@ -44,6 +44,7 @@ type Tournament struct {
 	Pairs                 []Pair
 	Closed                bool
 	FinalRows, FinalTeams []Standing
+	Frozen                *FrozenTable `json:",omitempty"`
 }
 type TournamentInput struct {
 	Name *string
@@ -61,9 +62,10 @@ type Fixture struct {
 }
 type TournamentView struct {
 	Tournament
-	Fixtures    []Fixture
-	Results     []Standing
-	TeamResults []Standing
+	Fixtures     []Fixture
+	Results      []Standing
+	TeamResults  []Standing
+	FrozenTotals map[string]TableExtras `json:",omitempty"`
 }
 type Schedule struct {
 	EventID string
@@ -134,6 +136,13 @@ func (a *Access) Tournament(ctx context.Context, id, action string, version int,
 			if action == "judges" && !p.Manage[id] && in.Judges[p.ID] != s.Judges[p.ID] {
 				return ErrGameForbidden
 			}
+			if action == "settings" || action == "visibility" {
+				if in.Settings.Hidden && !s.Settings.Hidden {
+					s.Frozen = s.freezeTable()
+				} else if !in.Settings.Hidden {
+					s.Frozen = nil
+				}
+			}
 			if err := s.apply(id, action, in); err != nil {
 				return err
 			}
@@ -142,9 +151,14 @@ func (a *Access) Tournament(ctx context.Context, id, action string, version int,
 		view.Tournament = s.Tournament
 		view.FinalRows = nil
 		view.FinalTeams = nil
-		visible := manager || !s.Settings.Hidden
-		if visible {
+		view.Frozen = nil
+		if !s.Settings.Hidden || p.Event(id, "publish") {
 			view.Results, view.TeamResults = s.results()
+		} else if snapshot := s.Frozen; snapshot != nil {
+			view.Results, view.TeamResults = snapshot.Rows, snapshot.Teams
+			view.FrozenTotals = snapshot.Totals
+			view.Settings.CiEnabled = snapshot.CiEnabled
+			view.Settings.Teams = snapshot.TeamMode
 		}
 		if !p.Event(id, "seat") {
 			view.Pairs = nil
@@ -198,28 +212,10 @@ func (s *Schedule) apply(id, action string, in TournamentInput) error {
 	case "visibility":
 		s.Settings.Hidden = in.Settings.Hidden
 	case "settings":
-		x := in.Settings
-		x.Description = strings.TrimSpace(x.Description)
-		if !validText(x.Description, 0, 1000) {
-			return invalid("Проверьте описание турнира, максимум 1000 символов")
-		}
-		if x.Date != "" {
-			if _, err := time.Parse("2006-01-02", x.Date); err != nil {
-				return ErrEntry
-			}
-		}
-		if x.Head != "" && !s.Accounts[x.Head] || x.Days < 1 || x.Days > 365 || x.Capacity < 0 || x.Capacity > 500 || x.Cost < 0 || !linkOK(x.Stream) || !linkOK(x.Social) {
+		if in.Settings.Head != "" && !s.Accounts[in.Settings.Head] {
 			return ErrEntry
 		}
-		if x.Capacity > 0 && len(s.Members) > x.Capacity {
-			return invalid("Состав превышает лимит")
-		}
-		for _, v := range x.Streams {
-			if v.Day < 1 || v.Day > x.Days || v.Table < 1 || v.Table > 50 || v.URL == "" || !linkOK(v.URL) {
-				return ErrEntry
-			}
-		}
-		s.Settings = x
+		return s.setSettings(in.Settings)
 	case "members":
 		if len(in.Members) > 500 || s.Settings.Capacity > 0 && len(in.Members) > s.Settings.Capacity {
 			return invalid("Превышен лимит участников")
@@ -326,4 +322,30 @@ func (s *Schedule) results() ([]Standing, []Standing) {
 		calculateCi(s.Games, s.Removed)
 	}
 	return s.standings()
+}
+
+func (s *Schedule) setSettings(x TournamentSettings) error {
+
+	x.Description = strings.TrimSpace(x.Description)
+	if !validText(x.Description, 0, 1000) {
+		return invalid("Проверьте описание турнира, максимум 1000 символов")
+	}
+	if x.Date != "" {
+		if _, err := time.Parse("2006-01-02", x.Date); err != nil {
+			return ErrEntry
+		}
+	}
+	if x.Days < 1 || x.Days > 365 || x.Capacity < 0 || x.Capacity > 500 || x.Cost < 0 || !linkOK(x.Stream) || !linkOK(x.Social) {
+		return ErrEntry
+	}
+	if x.Capacity > 0 && len(s.Members) > x.Capacity {
+		return invalid("Состав превышает лимит")
+	}
+	for _, v := range x.Streams {
+		if v.Day < 1 || v.Day > x.Days || v.Table < 1 || v.Table > 50 || v.URL == "" || !linkOK(v.URL) {
+			return ErrEntry
+		}
+	}
+	s.Settings = x
+	return nil
 }

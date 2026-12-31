@@ -38,6 +38,8 @@ type ClubStyle struct {
 var ErrStyleFunds = errors.New("В казне недостаточно поинтов")
 
 type Treasury struct {
+	purchased        map[string]int
+	activeStyle      string
 	Spent, Shortfall int
 	Styles           []ClubStyle
 	Balance          int
@@ -69,14 +71,16 @@ func (g *Games) SelectClubStyle(ctx context.Context, actor GameActor, workspace,
 
 // Use the paid price, even after catalog prices change. Reversed awards are
 // offset by future earnings. They never remove a club's purchases.
-func ClubBalance(created, now time.Time, games []TreasuryGame, active string, purchases map[string]int) Treasury {
-	t := calculateTreasury(created, now, games)
+func ClubBalance(created, now, resetAt time.Time, games []TreasuryGame, active string, purchases map[string]int) Treasury {
+	t := calculateTreasury(created, now, games, resetAt)
 	for _, price := range purchases {
 		t.Spent += price
 	}
 	t.Shortfall = max(0, t.Spent-t.Balance)
 	t.Balance = max(0, t.Balance-t.Spent)
-	t.Styles = []ClubStyle{{Key: "none"}, {Key: "monogram", Price: 500}, {Key: "city", Price: 1000}, {Key: "seal", Price: 2000}}
+	t.purchased = purchases
+	t.activeStyle = active
+	t.Styles = clubStyles()
 	for i := range t.Styles {
 		item := &t.Styles[i]
 		item.Owned = item.Price == 0 || purchases[item.Key] > 0
@@ -106,7 +110,19 @@ func (t Treasury) Charge(choice StyleSelection) (int, error) {
 
 // Recompute from the current protocols so that corrections and annulments
 // also reverse milestones and bonuses without a second write path.
-func calculateTreasury(created, now time.Time, games []TreasuryGame) Treasury {
+func anniversaries(created, now time.Time) int {
+	if created.IsZero() || now.Before(created) {
+		return 0
+	}
+	created, now = created.UTC(), now.UTC()
+	years := now.Year() - created.Year()
+	if created.AddDate(years, 0, 0).After(now) {
+		years--
+	}
+	return years
+}
+
+func calculateTreasury(created, now time.Time, games []TreasuryGame, resetAt time.Time) Treasury {
 	var account Treasury
 	var hosted, wins, years int
 	tournaments := make(map[string]bool)
@@ -140,13 +156,7 @@ func calculateTreasury(created, now time.Time, games []TreasuryGame) Treasury {
 			account.Recent = append(account.Recent, entry)
 		}
 	}
-	if !created.IsZero() && !now.Before(created) {
-		created, now = created.UTC(), now.UTC()
-		years = now.Year() - created.Year()
-		if created.AddDate(years, 0, 0).After(now) {
-			years--
-		}
-	}
+	years = max(0, anniversaries(created, now)-anniversaries(created, resetAt))
 	account.Rewards = []ClubReward{
 		{"games", hosted, gamePoints},
 		{"wins", wins, winPoints},
@@ -158,4 +168,20 @@ func calculateTreasury(created, now time.Time, games []TreasuryGame) Treasury {
 		account.Balance += r.Count * r.PointsEach
 	}
 	return account
+}
+
+func clubStyles() []ClubStyle {
+	var t Treasury
+	t.Styles = []ClubStyle{{Key: "none"}}
+	for _, key := range backgroundKeys {
+		price := 500
+		switch key {
+		case "moonlight", "chicago", "midnight", "silver":
+			price = 1000
+		case "deco", "dune":
+			price = 2000
+		}
+		t.Styles = append(t.Styles, ClubStyle{Key: key, Price: price})
+	}
+	return t.Styles
 }

@@ -14,7 +14,7 @@ const adminOverview = `SELECT jsonb_build_object(
  CASE WHEN EXISTS (SELECT 1 FROM active_clubs a WHERE a.alias=c.alias) THEN c.alias ELSE '' END AS "takenAlias"
  FROM clubs c WHERE workspace=$1 AND deleted_at IS NOT NULL
  UNION ALL SELECT id,kind,name,deleted_at,'' FROM events WHERE workspace=$1 AND deleted_at IS NOT NULL AND club_id IN(SELECT id FROM active_clubs)
- UNION ALL SELECT g.id,'game',e.name||' · Игра '||g.number,g.deleted_at,'' FROM games g JOIN active_events e ON g.event_id=e.id WHERE g.club_id=$1 AND g.deleted_at IS NOT NULL
+ UNION ALL SELECT g.id,'game',e.name||' Игра '||g.number,g.deleted_at,'' FROM games g JOIN active_events e ON g.event_id=e.id WHERE g.club_id=$1 AND g.deleted_at IS NOT NULL
  ) t),'[]'))`
 
 const activityPage = `SELECT jsonb_build_object('log',coalesce(jsonb_agg(to_jsonb(t) ORDER BY id DESC),'[]')) FROM (
@@ -29,7 +29,7 @@ func (d *Database) Admin(ctx context.Context, w string, c usecase.AdminCommand) 
 	}
 	defer tx.Rollback(ctx)
 	result := map[string]any{}
-	if c.Action != "list" && c.Action != "log" {
+	if c.Action != "list" && c.Action != "log" && c.Action != "wallets" && c.Action != "walletHistory" {
 		if _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock(hashtextextended($1,0))", w); err != nil {
 			return nil, err
 		}
@@ -51,6 +51,8 @@ func (d *Database) Admin(ctx context.Context, w string, c usecase.AdminCommand) 
 		}
 	}
 	switch c.Action {
+	case "createItem", "configureItem", "deleteItem", "restoreItem", "wallets", "adjustWallet", "walletHistory":
+		result, err = manageShop(ctx, tx, w, actor.ID, c)
 	case "list":
 		err = tx.QueryRow(ctx, adminOverview, w).Scan(&result)
 		if err == nil && !actor.Admin {

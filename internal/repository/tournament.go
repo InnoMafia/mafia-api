@@ -2,7 +2,6 @@ package repository
 
 import (
 	"context"
-	"crypto/rand"
 	"encoding/json"
 	"github.com/InnoMafia/mafia-api/internal/usecase"
 	"github.com/jackc/pgx/v5"
@@ -96,12 +95,8 @@ func (d *Database) WithTournament(ctx context.Context, w, id string, write bool,
 	if err != nil {
 		return err
 	}
-	if s.NewLogo != nil {
-		_, err = tx.Exec(ctx, `INSERT INTO media(workspace,scope,target,version,content) VALUES($1,'tournament',$2,$3,$4)
- ON CONFLICT(workspace,scope,target) DO UPDATE SET version=excluded.version,content=excluded.content`, w, id, rand.Text(), s.NewLogo)
-		if err != nil {
-			return err
-		}
+	if err = saveLogo(ctx, tx, w, "tournament", id, s.NewLogo); err != nil {
+		return err
 	}
 	return tx.Commit(ctx)
 }

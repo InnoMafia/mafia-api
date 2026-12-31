@@ -28,6 +28,7 @@ var (
 )
 
 type Club struct {
+	Logo                                        []byte `json:"-"`
 	ClubStyle                                   string
 	EloVerified                                 bool
 	AdminOverride                               bool
@@ -41,9 +42,9 @@ type ProfileAppearance struct {
 }
 
 func (a ProfileAppearance) valid() bool {
-	return (slices.Contains([]string{"none", "ice", "gold", "ruby", "neon", "mint"}, a.Frame) || premiumKey("frame", a.Frame)) &&
-		(slices.Contains([]string{"base", "don", "chicago", "eclipse", "midnight", "north"}, a.Background) || premiumKey("background", a.Background)) &&
-		(slices.Contains([]string{"white", "ice", "champagne", "coral", "lilac", "mint"}, a.NicknameColor) || premiumKey("nicknameColor", a.NicknameColor))
+	return (a.Frame == "none" || premiumKey("frame", a.Frame)) &&
+		(a.Background == "base" || premiumKey("background", a.Background)) &&
+		(a.NicknameColor == "white" || premiumKey("nicknameColor", a.NicknameColor))
 }
 
 type Profile struct {
@@ -56,6 +57,8 @@ type Profile struct {
 	Stats                         Standing
 }
 type Event struct {
+	Logo                           []byte              `json:"-"`
+	InitialSettings                *TournamentSettings `json:"-"`
 	Closed                         bool
 	Tournament                     Tournament `json:"-"`
 	ID, ClubID, Name, Kind, Method string
@@ -150,6 +153,14 @@ func (g *Games) SaveClub(ctx context.Context, a GameActor, w string, c Club) (st
 	if !aliasPattern.MatchString(c.Alias) || !validText(c.Name, 1, 80) || !validText(c.City, 0, 80) || !validText(c.Description, 0, 1000) {
 		return "", ErrEntry
 	}
+	if len(c.Logo) > 0 {
+		if c.ID != "" {
+			return "", ErrEntry
+		}
+		if c.Logo, err = prepareImage(c.Logo); err != nil {
+			return "", invalid("Проверьте логотип")
+		}
+	}
 	return c.Alias, r.SaveClub(ctx, w, c)
 }
 
@@ -187,6 +198,32 @@ func (g *Games) CreateEvent(ctx context.Context, a GameActor, w string, e Event)
 	}
 	if e.Kind == "tournaments" {
 		e.Method = "sum"
+	}
+	if e.InitialSettings != nil {
+		if e.ID != "" || e.Kind != "tournaments" {
+			return "", ErrEntry
+		}
+		if e.InitialSettings.Hidden && !Rights(ctx).Club(e.ClubID, "publish") {
+			return "", ErrGameForbidden
+		}
+		var s Schedule
+		if err = s.setSettings(*e.InitialSettings); err != nil {
+			return "", err
+		}
+		s.Settings.CiEnabled = e.CiEnabled
+		s.Version = 1
+		if s.Settings.Hidden {
+			s.Frozen = s.freezeTable()
+		}
+		e.Tournament = s.Tournament
+	}
+	if len(e.Logo) > 0 {
+		if e.ID != "" {
+			return "", ErrEntry
+		}
+		if e.Logo, err = prepareImage(e.Logo); err != nil {
+			return "", invalid("Проверьте логотип")
+		}
 	}
 	return r.CreateEvent(ctx, w, e)
 }
@@ -267,6 +304,9 @@ func (g *Games) Directory(ctx context.Context, a GameActor, w string) (Directory
 		}
 		if e.Tournament.Settings.Hidden {
 			e.Standings = nil
+			if frozen := e.Tournament.Frozen; frozen != nil {
+				e.Standings = frozen.Rows
+			}
 			continue
 		}
 		schedule := Schedule{EventID: e.ID, Tournament: e.Tournament, Games: byEvent[e.ID]}

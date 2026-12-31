@@ -79,6 +79,12 @@ func permissions(ctx context.Context, db querier, w string, u usecase.Identity, 
 			p.Images[id] = detail
 		}
 	}
+	if view == accountView && rows.Err() == nil {
+		p.Shop, err = readCatalog(ctx, db, w)
+		if err != nil {
+			return p, err
+		}
+	}
 	if rows.Err() != nil || u.ID == "" {
 		return p, rows.Err()
 	}
