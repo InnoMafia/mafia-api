@@ -2717,6 +2717,7 @@ type SaveClubRequest struct {
 	Address       string                 `protobuf:"bytes,7,opt,name=address,proto3" json:"address,omitempty"`
 	Telegram      string                 `protobuf:"bytes,8,opt,name=telegram,proto3" json:"telegram,omitempty"`
 	Vk            string                 `protobuf:"bytes,9,opt,name=vk,proto3" json:"vk,omitempty"`
+	Logo          []byte                 `protobuf:"bytes,10,opt,name=logo,proto3" json:"logo,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2812,6 +2813,13 @@ func (x *SaveClubRequest) GetVk() string {
 		return x.Vk
 	}
 	return ""
+}
+
+func (x *SaveClubRequest) GetLogo() []byte {
+	if x != nil {
+		return x.Logo
+	}
+	return nil
 }
 
 type SaveClubResponse struct {
@@ -3025,11 +3033,13 @@ type CreateEventRequest struct {
 	Name   string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	Method string                 `protobuf:"bytes,4,opt,name=method,proto3" json:"method,omitempty"`
 	// Deprecated: Marked as deprecated in mafia/game/v1/game.proto.
-	Minimum       int32  `protobuf:"varint,5,opt,name=minimum,proto3" json:"minimum,omitempty"`
-	CiEnabled     bool   `protobuf:"varint,7,opt,name=ci_enabled,json=ciEnabled,proto3" json:"ci_enabled,omitempty"`
-	Id            string `protobuf:"bytes,6,opt,name=id,proto3" json:"id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Minimum            int32            `protobuf:"varint,5,opt,name=minimum,proto3" json:"minimum,omitempty"`
+	CiEnabled          bool             `protobuf:"varint,7,opt,name=ci_enabled,json=ciEnabled,proto3" json:"ci_enabled,omitempty"`
+	Id                 string           `protobuf:"bytes,6,opt,name=id,proto3" json:"id,omitempty"`
+	Logo               []byte           `protobuf:"bytes,8,opt,name=logo,proto3" json:"logo,omitempty"`
+	TournamentSettings *structpb.Struct `protobuf:"bytes,9,opt,name=tournament_settings,json=tournamentSettings,proto3" json:"tournament_settings,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *CreateEventRequest) Reset() {
@@ -3110,6 +3120,20 @@ func (x *CreateEventRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *CreateEventRequest) GetLogo() []byte {
+	if x != nil {
+		return x.Logo
+	}
+	return nil
+}
+
+func (x *CreateEventRequest) GetTournamentSettings() *structpb.Struct {
+	if x != nil {
+		return x.TournamentSettings
+	}
+	return nil
 }
 
 type CreateEventResponse struct {
@@ -4886,7 +4910,7 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05style\x18\x02 \x01(\tR\x05style\x12'\n" +
 	"\x0fconfirmed_price\x18\x03 \x01(\x05R\x0econfirmedPrice\"\x19\n" +
-	"\x17SelectClubStyleResponse\"\xee\x01\n" +
+	"\x17SelectClubStyleResponse\"\x82\x02\n" +
 	"\x0fSaveClubRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05alias\x18\x02 \x01(\tR\x05alias\x12\x12\n" +
@@ -4896,7 +4920,9 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\x0eadmin_override\x18\x06 \x01(\bR\radminOverride\x12\x18\n" +
 	"\aaddress\x18\a \x01(\tR\aaddress\x12\x1a\n" +
 	"\btelegram\x18\b \x01(\tR\btelegram\x12\x0e\n" +
-	"\x02vk\x18\t \x01(\tR\x02vk\"(\n" +
+	"\x02vk\x18\t \x01(\tR\x02vk\x12\x12\n" +
+	"\x04logo\x18\n" +
+	" \x01(\fR\x04logo\"(\n" +
 	"\x10SaveClubResponse\x12\x14\n" +
 	"\x05alias\x18\x01 \x01(\tR\x05alias\"#\n" +
 	"\x11DeleteClubRequest\x12\x0e\n" +
@@ -4904,7 +4930,7 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\x12DeleteClubResponse\"$\n" +
 	"\x12DeleteEventRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
-	"\x13DeleteEventResponse\"\xba\x01\n" +
+	"\x13DeleteEventResponse\"\x98\x02\n" +
 	"\x12CreateEventRequest\x12\x17\n" +
 	"\aclub_id\x18\x01 \x01(\tR\x06clubId\x12\x12\n" +
 	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x12\n" +
@@ -4913,7 +4939,9 @@ const file_mafia_game_v1_game_proto_rawDesc = "" +
 	"\aminimum\x18\x05 \x01(\x05B\x02\x18\x01R\aminimum\x12\x1d\n" +
 	"\n" +
 	"ci_enabled\x18\a \x01(\bR\tciEnabled\x12\x0e\n" +
-	"\x02id\x18\x06 \x01(\tR\x02id\"%\n" +
+	"\x02id\x18\x06 \x01(\tR\x02id\x12\x12\n" +
+	"\x04logo\x18\b \x01(\fR\x04logo\x12H\n" +
+	"\x13tournament_settings\x18\t \x01(\v2\x17.google.protobuf.StructR\x12tournamentSettings\"%\n" +
 	"\x13CreateEventResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"K\n" +
 	"\x16SetRatingStatusRequest\x12\x19\n" +
@@ -5156,80 +5184,81 @@ var file_mafia_game_v1_game_proto_depIdxs = []int32{
 	31, // 17: mafia.game.v1.GetClubTreasuryResponse.rewards:type_name -> mafia.game.v1.ClubReward
 	32, // 18: mafia.game.v1.GetClubTreasuryResponse.recent:type_name -> mafia.game.v1.ClubGameReward
 	34, // 19: mafia.game.v1.GetClubTreasuryResponse.styles:type_name -> mafia.game.v1.ClubStyle
-	72, // 20: mafia.game.v1.AuthenticateResponse.data:type_name -> google.protobuf.Struct
-	72, // 21: mafia.game.v1.GetAccountResponse.data:type_name -> google.protobuf.Struct
-	72, // 22: mafia.game.v1.ManageAccessResponse.data:type_name -> google.protobuf.Struct
-	72, // 23: mafia.game.v1.UploadImageResponse.data:type_name -> google.protobuf.Struct
-	72, // 24: mafia.game.v1.StudioRequest.settings:type_name -> google.protobuf.Struct
-	72, // 25: mafia.game.v1.StudioResponse.data:type_name -> google.protobuf.Struct
-	72, // 26: mafia.game.v1.ReadBroadcastResponse.data:type_name -> google.protobuf.Struct
-	72, // 27: mafia.game.v1.AdminResponse.data:type_name -> google.protobuf.Struct
-	72, // 28: mafia.game.v1.TournamentRequest.data:type_name -> google.protobuf.Struct
-	72, // 29: mafia.game.v1.TournamentResponse.data:type_name -> google.protobuf.Struct
-	67, // 30: mafia.game.v1.ListNewsResponse.posts:type_name -> mafia.game.v1.NewsPost
-	67, // 31: mafia.game.v1.ManageNewsRequest.post:type_name -> mafia.game.v1.NewsPost
-	67, // 32: mafia.game.v1.ManageNewsResponse.posts:type_name -> mafia.game.v1.NewsPost
-	68, // 33: mafia.game.v1.GameService.ListNews:input_type -> mafia.game.v1.ListNewsRequest
-	70, // 34: mafia.game.v1.GameService.ManageNews:input_type -> mafia.game.v1.ManageNewsRequest
-	65, // 35: mafia.game.v1.GameService.Tournament:input_type -> mafia.game.v1.TournamentRequest
-	63, // 36: mafia.game.v1.GameService.Admin:input_type -> mafia.game.v1.AdminRequest
-	49, // 37: mafia.game.v1.GameService.Authenticate:input_type -> mafia.game.v1.AuthenticateRequest
-	51, // 38: mafia.game.v1.GameService.GetAccount:input_type -> mafia.game.v1.GetAccountRequest
-	53, // 39: mafia.game.v1.GameService.ManageAccess:input_type -> mafia.game.v1.ManageAccessRequest
-	55, // 40: mafia.game.v1.GameService.UploadImage:input_type -> mafia.game.v1.UploadImageRequest
-	57, // 41: mafia.game.v1.GameService.SyncSpeechClock:input_type -> mafia.game.v1.SyncSpeechClockRequest
-	59, // 42: mafia.game.v1.GameService.Studio:input_type -> mafia.game.v1.StudioRequest
-	61, // 43: mafia.game.v1.GameService.ReadBroadcast:input_type -> mafia.game.v1.ReadBroadcastRequest
-	16, // 44: mafia.game.v1.GameService.GetDirectory:input_type -> mafia.game.v1.GetDirectoryRequest
-	23, // 45: mafia.game.v1.GameService.SavePlayer:input_type -> mafia.game.v1.SavePlayerRequest
-	25, // 46: mafia.game.v1.GameService.GetPlayerShop:input_type -> mafia.game.v1.GetPlayerShopRequest
-	28, // 47: mafia.game.v1.GameService.SelectProfileItem:input_type -> mafia.game.v1.SelectProfileItemRequest
-	30, // 48: mafia.game.v1.GameService.GetClubTreasury:input_type -> mafia.game.v1.GetClubTreasuryRequest
-	35, // 49: mafia.game.v1.GameService.SelectClubStyle:input_type -> mafia.game.v1.SelectClubStyleRequest
-	37, // 50: mafia.game.v1.GameService.SaveClub:input_type -> mafia.game.v1.SaveClubRequest
-	39, // 51: mafia.game.v1.GameService.DeleteClub:input_type -> mafia.game.v1.DeleteClubRequest
-	41, // 52: mafia.game.v1.GameService.DeleteEvent:input_type -> mafia.game.v1.DeleteEventRequest
-	43, // 53: mafia.game.v1.GameService.CreateEvent:input_type -> mafia.game.v1.CreateEventRequest
-	45, // 54: mafia.game.v1.GameService.SetRatingStatus:input_type -> mafia.game.v1.SetRatingStatusRequest
-	47, // 55: mafia.game.v1.GameService.PublishRound:input_type -> mafia.game.v1.PublishRoundRequest
-	0,  // 56: mafia.game.v1.GameService.ListGames:input_type -> mafia.game.v1.ListGamesRequest
-	2,  // 57: mafia.game.v1.GameService.CreateGame:input_type -> mafia.game.v1.CreateGameRequest
-	4,  // 58: mafia.game.v1.GameService.GetGame:input_type -> mafia.game.v1.GetGameRequest
-	6,  // 59: mafia.game.v1.GameService.DeleteGame:input_type -> mafia.game.v1.DeleteGameRequest
-	8,  // 60: mafia.game.v1.GameService.ApplyGameCommand:input_type -> mafia.game.v1.ApplyGameCommandRequest
-	69, // 61: mafia.game.v1.GameService.ListNews:output_type -> mafia.game.v1.ListNewsResponse
-	71, // 62: mafia.game.v1.GameService.ManageNews:output_type -> mafia.game.v1.ManageNewsResponse
-	66, // 63: mafia.game.v1.GameService.Tournament:output_type -> mafia.game.v1.TournamentResponse
-	64, // 64: mafia.game.v1.GameService.Admin:output_type -> mafia.game.v1.AdminResponse
-	50, // 65: mafia.game.v1.GameService.Authenticate:output_type -> mafia.game.v1.AuthenticateResponse
-	52, // 66: mafia.game.v1.GameService.GetAccount:output_type -> mafia.game.v1.GetAccountResponse
-	54, // 67: mafia.game.v1.GameService.ManageAccess:output_type -> mafia.game.v1.ManageAccessResponse
-	56, // 68: mafia.game.v1.GameService.UploadImage:output_type -> mafia.game.v1.UploadImageResponse
-	58, // 69: mafia.game.v1.GameService.SyncSpeechClock:output_type -> mafia.game.v1.SyncSpeechClockResponse
-	60, // 70: mafia.game.v1.GameService.Studio:output_type -> mafia.game.v1.StudioResponse
-	62, // 71: mafia.game.v1.GameService.ReadBroadcast:output_type -> mafia.game.v1.ReadBroadcastResponse
-	17, // 72: mafia.game.v1.GameService.GetDirectory:output_type -> mafia.game.v1.GetDirectoryResponse
-	24, // 73: mafia.game.v1.GameService.SavePlayer:output_type -> mafia.game.v1.SavePlayerResponse
-	27, // 74: mafia.game.v1.GameService.GetPlayerShop:output_type -> mafia.game.v1.GetPlayerShopResponse
-	29, // 75: mafia.game.v1.GameService.SelectProfileItem:output_type -> mafia.game.v1.SelectProfileItemResponse
-	33, // 76: mafia.game.v1.GameService.GetClubTreasury:output_type -> mafia.game.v1.GetClubTreasuryResponse
-	36, // 77: mafia.game.v1.GameService.SelectClubStyle:output_type -> mafia.game.v1.SelectClubStyleResponse
-	38, // 78: mafia.game.v1.GameService.SaveClub:output_type -> mafia.game.v1.SaveClubResponse
-	40, // 79: mafia.game.v1.GameService.DeleteClub:output_type -> mafia.game.v1.DeleteClubResponse
-	42, // 80: mafia.game.v1.GameService.DeleteEvent:output_type -> mafia.game.v1.DeleteEventResponse
-	44, // 81: mafia.game.v1.GameService.CreateEvent:output_type -> mafia.game.v1.CreateEventResponse
-	46, // 82: mafia.game.v1.GameService.SetRatingStatus:output_type -> mafia.game.v1.SetRatingStatusResponse
-	48, // 83: mafia.game.v1.GameService.PublishRound:output_type -> mafia.game.v1.PublishRoundResponse
-	1,  // 84: mafia.game.v1.GameService.ListGames:output_type -> mafia.game.v1.ListGamesResponse
-	3,  // 85: mafia.game.v1.GameService.CreateGame:output_type -> mafia.game.v1.CreateGameResponse
-	5,  // 86: mafia.game.v1.GameService.GetGame:output_type -> mafia.game.v1.GetGameResponse
-	7,  // 87: mafia.game.v1.GameService.DeleteGame:output_type -> mafia.game.v1.DeleteGameResponse
-	10, // 88: mafia.game.v1.GameService.ApplyGameCommand:output_type -> mafia.game.v1.ApplyGameCommandResponse
-	61, // [61:89] is the sub-list for method output_type
-	33, // [33:61] is the sub-list for method input_type
-	33, // [33:33] is the sub-list for extension type_name
-	33, // [33:33] is the sub-list for extension extendee
-	0,  // [0:33] is the sub-list for field type_name
+	72, // 20: mafia.game.v1.CreateEventRequest.tournament_settings:type_name -> google.protobuf.Struct
+	72, // 21: mafia.game.v1.AuthenticateResponse.data:type_name -> google.protobuf.Struct
+	72, // 22: mafia.game.v1.GetAccountResponse.data:type_name -> google.protobuf.Struct
+	72, // 23: mafia.game.v1.ManageAccessResponse.data:type_name -> google.protobuf.Struct
+	72, // 24: mafia.game.v1.UploadImageResponse.data:type_name -> google.protobuf.Struct
+	72, // 25: mafia.game.v1.StudioRequest.settings:type_name -> google.protobuf.Struct
+	72, // 26: mafia.game.v1.StudioResponse.data:type_name -> google.protobuf.Struct
+	72, // 27: mafia.game.v1.ReadBroadcastResponse.data:type_name -> google.protobuf.Struct
+	72, // 28: mafia.game.v1.AdminResponse.data:type_name -> google.protobuf.Struct
+	72, // 29: mafia.game.v1.TournamentRequest.data:type_name -> google.protobuf.Struct
+	72, // 30: mafia.game.v1.TournamentResponse.data:type_name -> google.protobuf.Struct
+	67, // 31: mafia.game.v1.ListNewsResponse.posts:type_name -> mafia.game.v1.NewsPost
+	67, // 32: mafia.game.v1.ManageNewsRequest.post:type_name -> mafia.game.v1.NewsPost
+	67, // 33: mafia.game.v1.ManageNewsResponse.posts:type_name -> mafia.game.v1.NewsPost
+	68, // 34: mafia.game.v1.GameService.ListNews:input_type -> mafia.game.v1.ListNewsRequest
+	70, // 35: mafia.game.v1.GameService.ManageNews:input_type -> mafia.game.v1.ManageNewsRequest
+	65, // 36: mafia.game.v1.GameService.Tournament:input_type -> mafia.game.v1.TournamentRequest
+	63, // 37: mafia.game.v1.GameService.Admin:input_type -> mafia.game.v1.AdminRequest
+	49, // 38: mafia.game.v1.GameService.Authenticate:input_type -> mafia.game.v1.AuthenticateRequest
+	51, // 39: mafia.game.v1.GameService.GetAccount:input_type -> mafia.game.v1.GetAccountRequest
+	53, // 40: mafia.game.v1.GameService.ManageAccess:input_type -> mafia.game.v1.ManageAccessRequest
+	55, // 41: mafia.game.v1.GameService.UploadImage:input_type -> mafia.game.v1.UploadImageRequest
+	57, // 42: mafia.game.v1.GameService.SyncSpeechClock:input_type -> mafia.game.v1.SyncSpeechClockRequest
+	59, // 43: mafia.game.v1.GameService.Studio:input_type -> mafia.game.v1.StudioRequest
+	61, // 44: mafia.game.v1.GameService.ReadBroadcast:input_type -> mafia.game.v1.ReadBroadcastRequest
+	16, // 45: mafia.game.v1.GameService.GetDirectory:input_type -> mafia.game.v1.GetDirectoryRequest
+	23, // 46: mafia.game.v1.GameService.SavePlayer:input_type -> mafia.game.v1.SavePlayerRequest
+	25, // 47: mafia.game.v1.GameService.GetPlayerShop:input_type -> mafia.game.v1.GetPlayerShopRequest
+	28, // 48: mafia.game.v1.GameService.SelectProfileItem:input_type -> mafia.game.v1.SelectProfileItemRequest
+	30, // 49: mafia.game.v1.GameService.GetClubTreasury:input_type -> mafia.game.v1.GetClubTreasuryRequest
+	35, // 50: mafia.game.v1.GameService.SelectClubStyle:input_type -> mafia.game.v1.SelectClubStyleRequest
+	37, // 51: mafia.game.v1.GameService.SaveClub:input_type -> mafia.game.v1.SaveClubRequest
+	39, // 52: mafia.game.v1.GameService.DeleteClub:input_type -> mafia.game.v1.DeleteClubRequest
+	41, // 53: mafia.game.v1.GameService.DeleteEvent:input_type -> mafia.game.v1.DeleteEventRequest
+	43, // 54: mafia.game.v1.GameService.CreateEvent:input_type -> mafia.game.v1.CreateEventRequest
+	45, // 55: mafia.game.v1.GameService.SetRatingStatus:input_type -> mafia.game.v1.SetRatingStatusRequest
+	47, // 56: mafia.game.v1.GameService.PublishRound:input_type -> mafia.game.v1.PublishRoundRequest
+	0,  // 57: mafia.game.v1.GameService.ListGames:input_type -> mafia.game.v1.ListGamesRequest
+	2,  // 58: mafia.game.v1.GameService.CreateGame:input_type -> mafia.game.v1.CreateGameRequest
+	4,  // 59: mafia.game.v1.GameService.GetGame:input_type -> mafia.game.v1.GetGameRequest
+	6,  // 60: mafia.game.v1.GameService.DeleteGame:input_type -> mafia.game.v1.DeleteGameRequest
+	8,  // 61: mafia.game.v1.GameService.ApplyGameCommand:input_type -> mafia.game.v1.ApplyGameCommandRequest
+	69, // 62: mafia.game.v1.GameService.ListNews:output_type -> mafia.game.v1.ListNewsResponse
+	71, // 63: mafia.game.v1.GameService.ManageNews:output_type -> mafia.game.v1.ManageNewsResponse
+	66, // 64: mafia.game.v1.GameService.Tournament:output_type -> mafia.game.v1.TournamentResponse
+	64, // 65: mafia.game.v1.GameService.Admin:output_type -> mafia.game.v1.AdminResponse
+	50, // 66: mafia.game.v1.GameService.Authenticate:output_type -> mafia.game.v1.AuthenticateResponse
+	52, // 67: mafia.game.v1.GameService.GetAccount:output_type -> mafia.game.v1.GetAccountResponse
+	54, // 68: mafia.game.v1.GameService.ManageAccess:output_type -> mafia.game.v1.ManageAccessResponse
+	56, // 69: mafia.game.v1.GameService.UploadImage:output_type -> mafia.game.v1.UploadImageResponse
+	58, // 70: mafia.game.v1.GameService.SyncSpeechClock:output_type -> mafia.game.v1.SyncSpeechClockResponse
+	60, // 71: mafia.game.v1.GameService.Studio:output_type -> mafia.game.v1.StudioResponse
+	62, // 72: mafia.game.v1.GameService.ReadBroadcast:output_type -> mafia.game.v1.ReadBroadcastResponse
+	17, // 73: mafia.game.v1.GameService.GetDirectory:output_type -> mafia.game.v1.GetDirectoryResponse
+	24, // 74: mafia.game.v1.GameService.SavePlayer:output_type -> mafia.game.v1.SavePlayerResponse
+	27, // 75: mafia.game.v1.GameService.GetPlayerShop:output_type -> mafia.game.v1.GetPlayerShopResponse
+	29, // 76: mafia.game.v1.GameService.SelectProfileItem:output_type -> mafia.game.v1.SelectProfileItemResponse
+	33, // 77: mafia.game.v1.GameService.GetClubTreasury:output_type -> mafia.game.v1.GetClubTreasuryResponse
+	36, // 78: mafia.game.v1.GameService.SelectClubStyle:output_type -> mafia.game.v1.SelectClubStyleResponse
+	38, // 79: mafia.game.v1.GameService.SaveClub:output_type -> mafia.game.v1.SaveClubResponse
+	40, // 80: mafia.game.v1.GameService.DeleteClub:output_type -> mafia.game.v1.DeleteClubResponse
+	42, // 81: mafia.game.v1.GameService.DeleteEvent:output_type -> mafia.game.v1.DeleteEventResponse
+	44, // 82: mafia.game.v1.GameService.CreateEvent:output_type -> mafia.game.v1.CreateEventResponse
+	46, // 83: mafia.game.v1.GameService.SetRatingStatus:output_type -> mafia.game.v1.SetRatingStatusResponse
+	48, // 84: mafia.game.v1.GameService.PublishRound:output_type -> mafia.game.v1.PublishRoundResponse
+	1,  // 85: mafia.game.v1.GameService.ListGames:output_type -> mafia.game.v1.ListGamesResponse
+	3,  // 86: mafia.game.v1.GameService.CreateGame:output_type -> mafia.game.v1.CreateGameResponse
+	5,  // 87: mafia.game.v1.GameService.GetGame:output_type -> mafia.game.v1.GetGameResponse
+	7,  // 88: mafia.game.v1.GameService.DeleteGame:output_type -> mafia.game.v1.DeleteGameResponse
+	10, // 89: mafia.game.v1.GameService.ApplyGameCommand:output_type -> mafia.game.v1.ApplyGameCommandResponse
+	62, // [62:90] is the sub-list for method output_type
+	34, // [34:62] is the sub-list for method input_type
+	34, // [34:34] is the sub-list for extension type_name
+	34, // [34:34] is the sub-list for extension extendee
+	0,  // [0:34] is the sub-list for field type_name
 }
 
 func init() { file_mafia_game_v1_game_proto_init() }

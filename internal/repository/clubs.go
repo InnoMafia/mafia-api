@@ -40,6 +40,9 @@ func (d *Database) SaveClub(ctx context.Context, w string, c usecase.Club) error
 		if err = assignOwnerMembership(ctx, tx, w, id, owner); err != nil {
 			return err
 		}
+		if err = saveLogo(ctx, tx, w, "club", id, c.Logo); err != nil {
+			return err
+		}
 		return tx.Commit(ctx)
 	}
 	var available bool

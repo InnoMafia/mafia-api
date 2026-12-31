@@ -275,6 +275,10 @@ func (a *Access) frame(ctx context.Context, c Channel, live bool) (Frame, error)
 		}
 	}
 	s := game.State
+	if (c.Hidden || game.EloHidden) && s.Outcome != nil {
+		f.Scene = "off"
+		return f, nil
+	}
 	if s.Excluded || s.EventID != c.Event || c.Slot > 0 && s.Table != c.Slot || f.Scene != "table" && s.Outcome == nil {
 		f.Scene = "off"
 		return f, nil

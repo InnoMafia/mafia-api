@@ -67,16 +67,17 @@ type Permissions struct {
 
 	AliasAvailable map[string]string `json:"aliasAvailable"`
 	Identity
-	ClubJudge  map[string]bool   `json:"clubJudge"`
-	Referee    map[string]int    `json:"referee"`
-	Organizer  map[string]bool   `json:"organizer"`
-	Clubs      map[string]bool   `json:"clubs"`
-	Manage     map[string]bool   `json:"manage"`
-	Judge      map[string]bool   `json:"judge"`
-	Operator   map[string]bool   `json:"operator"`
-	Images     map[string]string `json:"images"`
-	Entries    []Change          `json:"entries"`
-	Registered []string          `json:"registered"`
+	ClubJudge  map[string]bool        `json:"clubJudge"`
+	Referee    map[string]int         `json:"referee"`
+	Organizer  map[string]bool        `json:"organizer"`
+	Clubs      map[string]bool        `json:"clubs"`
+	Manage     map[string]bool        `json:"manage"`
+	Judge      map[string]bool        `json:"judge"`
+	Operator   map[string]bool        `json:"operator"`
+	Shop       map[string]ShopSetting `json:"shop,omitempty"`
+	Images     map[string]string      `json:"images"`
+	Entries    []Change               `json:"entries"`
+	Registered []string               `json:"registered"`
 }
 type Access struct {
 	db               AccessStore
@@ -193,6 +194,9 @@ func (a *Access) Current(ctx context.Context, token string, includeAccount bool)
 func (a *Access) CanPlay(ctx context.Context, id string) bool {
 	g, err := a.db.GetGame(ctx, a.workspace, id)
 	p := Rights(ctx)
+	if g.EloHidden && g.State.Outcome != nil && !p.Event(g.State.EventID, "publish") {
+		return false
+	}
 	return err == nil && !g.State.Excluded && p.GameAllowed(g.State.EventID, g.State.Table, g.State.Outcome != nil, g.JudgeID)
 }
 func (a *Access) Change(ctx context.Context, c Change) error {

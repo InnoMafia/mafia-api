@@ -56,7 +56,7 @@ const localActivity = `SELECT jsonb_build_object('log',coalesce(jsonb_agg(to_jso
  CASE WHEN entity='games' AND current_value ? 'excluded' AND operation='UPDATE'
  THEN CASE WHEN current_value->>'excluded'='true' THEN 'excluded' ELSE 'included' END
  ELSE coalesce(current_value->>'status','') END status,
- CASE WHEN entity='games' THEN (SELECT concat('№ ',g.number,' · ',coalesce(g.event_name,e.name)) FROM games g JOIN events e ON g.event_id=e.id WHERE g.id=activity_log.target AND g.club_id=$1) END game, coalesce(current_value->>'annul_reason','') reason
+ CASE WHEN entity='games' THEN (SELECT concat('№ ',g.number,' ',coalesce(g.event_name,e.name)) FROM games g JOIN events e ON g.event_id=e.id WHERE g.id=activity_log.target AND g.club_id=$1) END game, coalesce(current_value->>'annul_reason','') reason
  FROM activity_log WHERE workspace=$1 AND club_ref=$2 ORDER BY id DESC LIMIT 100) t`
 
 func (d *Database) Configure(ctx context.Context, w, action string, g usecase.Grant) (map[string]any, error) {

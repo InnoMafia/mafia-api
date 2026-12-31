@@ -34,32 +34,24 @@ func (d *Database) PlayerShop(ctx context.Context, w, player string, choice *use
 		return empty, err
 	}
 	defer tx.Rollback(ctx)
+	if choice != nil {
+		if _, err = tx.Exec(ctx, "SELECT pg_advisory_xact_lock_shared(hashtextextended($1,0))", w); err != nil {
+			return empty, err
+		}
+	}
 	var current *usecase.ProfileAppearance
 	if err = tx.QueryRow(ctx, query, w, player).Scan(&current); err != nil {
 		return empty, directoryError(err)
 	}
-	purchases, err := purchasesFor(ctx, tx, player)
+	shop, err := playerFunds(ctx, tx, w, player)
 	if err != nil {
 		return empty, err
 	}
-	rows, err := tx.Query(ctx, historySelect+` AND c.elo_verified AND g.state->>'outcome' IS NOT NULL
- AND g.state->'players' @> jsonb_build_array(jsonb_build_object('profileId',$2::text))`, w, player)
+	catalog, err := readCatalog(ctx, tx, w)
 	if err != nil {
 		return empty, err
 	}
-	defer rows.Close()
-	earned := 0
-	for rows.Next() {
-		game, err := readRecord(rows, true)
-		if err != nil {
-			return empty, err
-		}
-		earned += usecase.PlayerGamePoints(&game, player)
-	}
-	if err = rows.Err(); err != nil {
-		return empty, err
-	}
-	shop := usecase.NewPlayerShop(earned, purchases)
+	shop.ApplyCatalog(catalog)
 	if choice == nil {
 		return shop, tx.Commit(ctx)
 	}
@@ -78,4 +70,35 @@ func (d *Database) PlayerShop(ctx context.Context, w, player string, choice *use
 		}
 	}
 	return empty, tx.Commit(ctx)
+}
+
+func playerFunds(ctx context.Context, tx pgx.Tx, w string, player string) (usecase.PlayerShop, error) {
+	var empty usecase.PlayerShop
+	purchases, err := purchasesFor(ctx, tx, player)
+	if err != nil {
+		return empty, err
+	}
+	rows, err := tx.Query(ctx, historySelect+rewardGames+` AND c.elo_verified AND g.state->>'outcome' IS NOT NULL
+ AND g.state->'players' @> jsonb_build_array(jsonb_build_object('profileId',$2::text))`, w, player)
+	if err != nil {
+		return empty, err
+	}
+	defer rows.Close()
+	earned := 0
+	for rows.Next() {
+		game, err := readRecord(rows, true)
+		if err != nil {
+			return empty, err
+		}
+		earned += usecase.PlayerGamePoints(&game, player)
+	}
+	if err = rows.Err(); err != nil {
+		return empty, err
+	}
+	delta, err := adjustments(ctx, tx, w, "player", player)
+	if err != nil {
+		return empty, err
+	}
+	shop := usecase.NewPlayerShop(earned+delta, purchases)
+	return shop, nil
 }

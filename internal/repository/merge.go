@@ -49,6 +49,7 @@ func mergeProfiles(ctx context.Context, tx pgx.Tx, w, src, dst string) error {
 		`UPDATE events SET tournament=replace(tournament::text,to_jsonb($1::text)::text,to_jsonb($2::text)::text)::jsonb
  WHERE workspace=(SELECT workspace FROM players WHERE id=$1) AND position(to_jsonb($1::text)::text in tournament::text)>0`,
 		"UPDATE events SET roster=array_replace(roster,$1,$2) WHERE $1=ANY(roster) AND workspace=(SELECT workspace FROM players WHERE id=$1)",
+		"UPDATE wallet_adjustments SET target=$2 WHERE kind='player' AND target=$1",
 		"UPDATE clubs SET owner_id=$2 WHERE owner_id=$1",
 		`INSERT INTO profile_purchases(player_id,category,item,price,purchased_at)
  SELECT $2,category,item,price,purchased_at FROM profile_purchases WHERE player_id=$1

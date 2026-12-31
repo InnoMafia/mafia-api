@@ -66,7 +66,7 @@ func TestDirectoryPostgres(t *testing.T) {
 		buy := func(key string, price int) error {
 			return g.SelectClubStyle(owner, actor, "one", clubID, usecase.StyleSelection{Key: key, ConfirmedPrice: price})
 		}
-		if err := buy("monogram", 500); !errors.Is(err, usecase.ErrStyleFunds) {
+		if err := buy("amethyst", 500); !errors.Is(err, usecase.ErrStyleFunds) {
 			t.Fatal(err)
 		}
 		if err := g.SelectClubStyle(owner, actor, "two", clubID, usecase.StyleSelection{Key: "none"}); !errors.Is(err, usecase.ErrGameForbidden) {
@@ -78,20 +78,20 @@ func TestDirectoryPostgres(t *testing.T) {
 		}
 		replies := make(chan error, 2)
 		for range 2 {
-			go func() { replies <- buy("monogram", 500) }()
+			go func() { replies <- buy("amethyst", 500) }()
 		}
 		for range 2 {
 			if err := <-replies; err != nil {
 				t.Fatal(err)
 			}
 		}
-		if err := buy("city", 1000); !errors.Is(err, usecase.ErrStyleFunds) {
+		if err := buy("moonlight", 1000); !errors.Is(err, usecase.ErrStyleFunds) {
 			t.Fatal(err)
 		}
 		if err := buy("none", 0); err != nil {
 			t.Fatal(err)
 		}
-		if err := buy("monogram", 0); err != nil {
+		if err := buy("amethyst", 0); err != nil {
 			t.Fatal(err)
 		}
 		funds, err := g.ClubTreasury(owner, actor, "one", clubID)
@@ -99,7 +99,7 @@ func TestDirectoryPostgres(t *testing.T) {
 			t.Fatal(funds, err)
 		}
 		saved, err := g.Directory(ctx, actor, "one")
-		if err != nil || saved.Clubs[0].ClubStyle != "monogram" {
+		if err != nil || saved.Clubs[0].ClubStyle != "amethyst" {
 			t.Fatal(saved.Clubs, err)
 		}
 		if err := buy("none", 0); err != nil {
@@ -127,7 +127,7 @@ func TestDirectoryPostgres(t *testing.T) {
 	pid := d.Players[0].ID
 	t.Run("profile appearance", func(t *testing.T) {
 		p := d.Players[0]
-		look := usecase.ProfileAppearance{Frame: "gold", Background: "north", NicknameColor: "ice"}
+		look := usecase.ProfileAppearance{Frame: "carat", Background: "north", NicknameColor: "ice"}
 		p.Appearance = &look
 		if _, err := g.SavePlayer(ctx, actor, "one", p); !errors.Is(err, usecase.ErrGameForbidden) {
 			t.Fatalf("foreign appearance: %v", err)
@@ -139,6 +139,11 @@ func TestDirectoryPostgres(t *testing.T) {
 			}
 		}
 		p.Appearance = &look
+		if _, err := g.SavePlayer(creatorCtx, actor, "one", p); !errors.Is(err, usecase.ErrGameForbidden) {
+			t.Fatal("unowned profile item", err)
+		}
+		_, err := pool.Exec(ctx, "INSERT INTO profile_purchases(player_id,category,item,price) VALUES($1,'frame','carat',30),($1,'background','north',50),($1,'nicknameColor','ice',10)", pid)
+		must(err)
 		if _, err := g.SavePlayer(creatorCtx, actor, "one", p); err != nil {
 			t.Fatal(err)
 		}
@@ -510,6 +515,20 @@ func TestDirectoryPostgres(t *testing.T) {
 			must(err)
 		}
 		call(staffID, "finish", empty)
+		if len(v.Results) != 0 || len(v.TeamResults) != 0 || v.Frozen != nil {
+			t.Fatal("judge saw frozen results")
+		}
+		if access.CanPlay(as(staffID), v.Fixtures[0].ID) {
+			t.Fatal("judge could reopen frozen result")
+		}
+		hiddenGames, err := db.ListGames(as(staffID), "one")
+		must(err)
+		for _, game := range hiddenGames {
+			if game.State.EventID == tournament {
+				t.Fatal("judge received hidden game")
+			}
+		}
+		call(applicant, "read", empty)
 		finalDir, err := g.Directory(ctx, actor, "one")
 		must(err)
 		if !slices.ContainsFunc(finalDir.Events, func(e usecase.Event) bool { return e.ID == tournament && e.Closed }) {
@@ -535,6 +554,26 @@ func TestDirectoryPostgres(t *testing.T) {
 			if event.ID == tournament && len(event.Standings) != 20 {
 				t.Fatal("missing standings")
 			}
+		}
+		call(applicant, "visibility", in)
+		call(applicant, "reopen", empty)
+		call(applicant, "read", empty)
+		_, err = pool.Exec(ctx, "UPDATE games SET state=state-'outcome' WHERE event_id=$1", tournament)
+		must(err)
+		call(applicant, "read", empty)
+		if v.Results[0].Games != 0 {
+			t.Fatal("organizer cannot see latest results")
+		}
+		frozen, err := access.Tournament(ctx, tournament, "read", 0, empty)
+		must(err)
+		if len(frozen.Results) != 20 || frozen.Results[0].Games != 2 || len(frozen.TeamResults) != 2 || len(frozen.FrozenTotals) != 20 {
+			t.Fatal("published standings changed during freeze")
+		}
+		call(applicant, "visibility", empty)
+		published, err := access.Tournament(ctx, tournament, "read", 0, empty)
+		must(err)
+		if published.Results[0].Games != 0 || published.FrozenTotals != nil {
+			t.Fatal("stale standings after thaw")
 		}
 	})
 
@@ -723,6 +762,10 @@ func TestDirectoryPostgres(t *testing.T) {
 			full := usecase.Rights(as(id))
 			lean, e := db.RequestRights(ctx, w, full.Identity)
 			must(e)
+			if len(full.Shop) != 40 || lean.Shop != nil {
+				t.Fatal("catalog must be present on account view only")
+			}
+			full.Shop = nil
 			full.Registered, full.Entries, full.Grants, full.Images, full.AliasAvailable = []string{}, []usecase.Change{}, []usecase.Grant{}, map[string]string{}, map[string]string{}
 			if !reflect.DeepEqual(full, lean) {
 				t.Fatal("request permissions differ from account rights")

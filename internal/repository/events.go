@@ -4,6 +4,7 @@ import (
 	"context"
 	"github.com/InnoMafia/mafia-api/internal/usecase"
 	"github.com/InnoMafia/mafia-api/internal/usecase/judge"
+	"strings"
 )
 
 func (d *Database) CreateEvent(ctx context.Context, w string, e usecase.Event) (string, error) {
@@ -13,8 +14,34 @@ func (d *Database) CreateEvent(ctx context.Context, w string, e usecase.Event) (
  WHERE workspace=$1 AND club_id=$2 AND kind=$3 AND id=$7 AND NOT rating_closed AND coalesce(tournament->>'Closed','false')<>'true' RETURNING id`, w, e.ClubID, e.Kind, e.Name, e.Method, e.CiEnabled, e.ID).Scan(&id)
 		return id, directoryError(err)
 	}
-	err := d.pool.QueryRow(ctx, "INSERT INTO events(workspace,club_id,name,kind,method,ci_enabled) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id", w, e.ClubID, e.Name, e.Kind, e.Method, e.CiEnabled).Scan(&id)
-	return id, directoryError(err)
+	tx, err := d.pool.Begin(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback(ctx)
+	var tournament *usecase.Tournament
+	if e.InitialSettings != nil {
+		tournament = &e.Tournament
+		if head := tournament.Settings.Head; head != "" {
+			var valid bool
+			err = tx.QueryRow(ctx, `SELECT EXISTS(SELECT FROM accounts a JOIN players p ON p.id=a.player_id AND p.workspace=a.workspace WHERE a.workspace=$1 AND a.player_id=$2 AND NOT a.blocked AND p.merged_into IS NULL)`, w, head).Scan(&valid)
+			if err != nil {
+				return "", err
+			}
+			if !valid {
+				return "", usecase.ErrEntry
+			}
+		}
+	}
+	err = tx.QueryRow(ctx, `INSERT INTO events(workspace,club_id,name,kind,method,ci_enabled,tournament)
+ VALUES ($1,$2,$3,$4,$5,$6,coalesce($7::jsonb #- '{Settings,CiEnabled}','{}'::jsonb)) RETURNING id`, w, e.ClubID, e.Name, e.Kind, e.Method, e.CiEnabled, tournament).Scan(&id)
+	if err != nil {
+		return "", directoryError(err)
+	}
+	if err = saveLogo(ctx, tx, w, strings.TrimSuffix(e.Kind, "s"), id, e.Logo); err != nil {
+		return "", err
+	}
+	return id, tx.Commit(ctx)
 }
 func (d *Database) PublishRound(ctx context.Context, w, id string, round int, ids []string, tables []judge.State) error {
 	tx, err := d.pool.Begin(ctx)

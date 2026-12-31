@@ -39,6 +39,7 @@ type AdminCommand struct {
 	Action, Target, Value, Reason string
 	Revision                      int
 	Before                        int64
+	ShopChange
 }
 
 func (a *Access) Admin(ctx context.Context, c AdminCommand) (map[string]any, error) {
@@ -51,6 +52,10 @@ func (a *Access) Admin(ctx context.Context, c AdminCommand) (map[string]any, err
 		return nil, ErrEntry
 	}
 	switch c.Action {
+	case "createItem", "configureItem", "deleteItem", "restoreItem", "wallets", "adjustWallet", "walletHistory":
+		if err := c.validateShop(); err != nil {
+			return nil, err
+		}
 	case "block", "demote", "promote", "merge":
 		if c.Target == u.ID {
 			return nil, ErrAdminConflict

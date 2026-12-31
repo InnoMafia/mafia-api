@@ -905,6 +905,10 @@
                   "id": {
                     "type": "string"
                   },
+                  "logo": {
+                    "type": "string",
+                    "format": "byte"
+                  },
                   "name": {
                     "type": "string"
                   },
@@ -1048,6 +1052,10 @@
                   "kind": {
                     "type": "string"
                   },
+                  "logo": {
+                    "type": "string",
+                    "format": "byte"
+                  },
                   "method": {
                     "type": "string"
                   },
@@ -1058,6 +1066,9 @@
                   },
                   "name": {
                     "type": "string"
+                  },
+                  "tournamentSettings": {
+                    "type": "object"
                   }
                 }
               }

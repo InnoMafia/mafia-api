@@ -34,6 +34,31 @@ CREATE TABLE IF NOT EXISTS players (
 ALTER TABLE players ADD COLUMN IF NOT EXISTS alias_available_at timestamptz;
 ALTER TABLE players ADD COLUMN IF NOT EXISTS appearance jsonb;
 
+-- Written only by the explicit shop reset, never by startup migrations.
+CREATE TABLE IF NOT EXISTS shop_catalog (
+ workspace text NOT NULL, id text NOT NULL,
+ title text NOT NULL, price integer NOT NULL CHECK (price BETWEEN 1 AND 1000000),
+ hidden boolean NOT NULL, color text NOT NULL, revision integer NOT NULL,
+ PRIMARY KEY(workspace,id)
+);
+ALTER TABLE shop_catalog ADD COLUMN IF NOT EXISTS deleted boolean NOT NULL DEFAULT false;
+ALTER TABLE shop_catalog ADD COLUMN IF NOT EXISTS frame_style text NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS wallet_adjustments (
+ workspace text NOT NULL, id text NOT NULL, kind text NOT NULL CHECK (kind IN ('player','club')),
+ target text NOT NULL, amount integer NOT NULL CHECK (amount<>0 AND abs(amount)<=1000000),
+ actor text NOT NULL REFERENCES players(id), reason text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(workspace,id)
+);
+CREATE INDEX IF NOT EXISTS adjustments_by_wallet ON wallet_adjustments(workspace,kind,target,created_at DESC);
+CREATE TABLE IF NOT EXISTS shop_reset (
+ singleton boolean PRIMARY KEY CHECK (singleton),
+ started_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS shop_excluded_games (
+ game_id text PRIMARY KEY
+);
+
 CREATE TABLE IF NOT EXISTS profile_purchases (
     player_id text NOT NULL REFERENCES players(id),
     category text NOT NULL,
@@ -379,7 +404,7 @@ END $$;
 DO $$
 DECLARE tab text;
 BEGIN
- FOREACH tab IN ARRAY ARRAY['accounts','players','clubs','events','games','event_staff','applications','media','delegations','role_templates','site_news'] LOOP
+ FOREACH tab IN ARRAY ARRAY['accounts','players','clubs','events','games','event_staff','applications','media','delegations','role_templates','site_news','shop_catalog'] LOOP
    EXECUTE format('CREATE OR REPLACE TRIGGER activity AFTER INSERT OR UPDATE OR DELETE ON %I FOR EACH ROW EXECUTE FUNCTION log_change()',tab);
  END LOOP;
 END $$;
